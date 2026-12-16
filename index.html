@@ -55,8 +55,8 @@ button.copied{background:var(--ok);}
   </div>
 </div>
 <script>
-const PROTO = "vrchat:" + "//launch";
-const FLAGS = [
+var PROTO = "vrchat:" + "//launch";
+var FLAGS = [
   {id:"novr",label:"Force Desktop (--no-vr)",flag:"--no-vr",desc:"Forces Desktop mode on startup even if a VR headset is connected (not needed if using Steam Desktop launch button)."},
   {id:"debug",label:"Debug GUI (--enable-debug-gui)",flag:"--enable-debug-gui",desc:"Enables RShift + ` + 1-9 debug overlays for network stats, Udon values, and player info."},
   {id:"sdklog",label:"SDK Log Levels",flag:"--enable-sdk-log-levels",desc:"Outputs detailed VRChat SDK debug messages to your local output log."},
@@ -78,18 +78,18 @@ const FLAGS = [
   {id:"fs",label:"Fullscreen (0 or 1)",type:"select",opts:["0","1"],prefix:"-screen-fullscreen ",desc:"Unity flag: 0 launches in Windowed mode, 1 launches in Fullscreen."},
   {id:"res",label:"Resolution (WxH)",type:"text",def:"1920x1080",isRes:true,desc:"Unity flag: Sets custom Desktop window/screen width and height in pixels."}
 ];
-const grid = document.getElementById("flagsGrid");
-const rawUrl = document.getElementById("rawUrl");
-const output = document.getElementById("output");
-const warnMsg = document.getElementById("warnMsg");
+var grid = document.getElementById("flagsGrid");
+var rawUrl = document.getElementById("rawUrl");
+var output = document.getElementById("output");
+var warnMsg = document.getElementById("warnMsg");
 FLAGS.forEach(function(f){
   var div = document.createElement("div");
   div.className = "toggle-item";
   var inp = "";
-  if(f.type==="number") inp = "<input type=\"number\" id=\"val_"+f.id+"\" value=\""+f.def+"\">";
-  else if(f.type==="text") inp = "<input type=\"text\" id=\"val_"+f.id+"\" value=\""+f.def+"\">";
-  else if(f.type==="select") inp = "<select id=\"val_"+f.id+"\"><option>0</option><option>1</option></select>";
-  div.innerHTML = "<div class=\"toggle-top\"><label class=\"toggle-left\"><input type=\"checkbox\" id=\"chk_"+f.id+"\"> <span>"+f.label+"</span></label>"+inp+"</div><p class=\"toggle-desc\">"+f.desc+"</p>";
+  if(f.type==="number") inp = "<input type=\\"number\\" id=\\"val_"+f.id+"\\" value=\\""+f.def+"\\">";
+  else if(f.type==="text") inp = "<input type=\\"text\\" id=\\"val_"+f.id+"\\" value=\\""+f.def+"\\">";
+  else if(f.type==="select") inp = "<select id=\\"val_"+f.id+"\\"><option>0</option><option>1</option></select>";
+  div.innerHTML = "<div class=\\"toggle-top\\"><label class=\\"toggle-left\\"><input type=\\"checkbox\\" id=\\"chk_"+f.id+"\\"> <span>"+f.label+"</span></label>"+inp+"</div><p class=\\"toggle-desc\\">"+f.desc+"</p>";
   grid.appendChild(div);
 });
 function convertUrl(raw){
@@ -117,7 +117,7 @@ function convertUrl(raw){
   }
   if(!finalUri){ warnMsg.textContent = "Could not parse a valid VRChat world/instance link."; warnMsg.style.display = "block"; return ""; }
   if(finalUri.indexOf("shortName=") === -1){ warnMsg.textContent = "Warning: Missing &shortName=... parameter. VRChat may send you to the Error World without it."; warnMsg.style.display = "block"; }
-  return "--url=\"" + finalUri + "\"";
+  return "--url=\\"" + finalUri + "\\"";
 }
 function update(){
   var parts = [];
@@ -131,7 +131,7 @@ function update(){
         if(sp.length===2 && sp[0].trim() && sp[1].trim()) parts.push("-screen-width "+sp[0].trim()+" -screen-height "+sp[1].trim());
       } else if(f.prefix){
         var v = document.getElementById("val_"+f.id).value;
-        parts.push(f.quote ? (f.prefix + """ + v + """) : (f.prefix + v));
+        parts.push(f.quote ? (f.prefix + "\"" + v + "\"") : (f.prefix + v));
       } else { parts.push(f.flag); }
     }
   });
