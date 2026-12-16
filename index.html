@@ -5,28 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>VRChat Launch Option Converter</title>
 <style>
-:root{--bg:#0f1117;--card:#181c25;--border:#2a3142;--text:#e6e9f0;--muted:#94a3b8;--accent:#3b82f6;--ok:#10b981;}
-*{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;}
-body{background:var(--bg);color:var(--text);margin:0;padding:24px;display:flex;justify-content:center;}
-.container{width:100%;max-width:900px;display:flex;flex-direction:column;gap:18px;}
-.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;}
-h1{margin:0 0 6px;font-size:1.35rem;}
-p.sub{margin:0;color:var(--muted);font-size:0.9rem;line-height:1.45;}
-.tip{margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.35);font-size:0.86rem;line-height:1.45;color:#dbeafe;}
-label.title{display:block;font-weight:600;margin-bottom:8px;font-size:0.95rem;}
-textarea,input,select{width:100%;background:#0b0d12;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:0.85rem;}
-textarea{resize:vertical;min-height:72px;}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;}
-.toggle-item{display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:#12151d;border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
-.toggle-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.toggle-left{display:flex;align-items:center;gap:8px;font-weight:600;font-size:0.86rem;cursor:pointer;}
-.toggle-left input{width:auto;}
-.toggle-desc{color:var(--muted);font-size:0.79rem;line-height:1.35;margin:0;}
-.toggle-item input[type="number"],.toggle-item input[type="text"],.toggle-item select{width:96px;padding:4px 6px;font-size:0.8rem;}
-.row{display:flex;gap:10px;align-items:center;margin-top:10px;}
-button{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:10px 16px;font-weight:600;cursor:pointer;font-size:0.9rem;}
-button.copied{background:var(--ok);}
-.warn{color:#f59e0b;font-size:0.82rem;margin-top:6px;display:none;}
+  :root{--bg:#0f1117;--card:#181c25;--border:#2a3142;--text:#e6e9f0;--muted:#94a3b8;--accent:#3b82f6;--ok:#10b981;}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;}
+  body{background:var(--bg);color:var(--text);margin:0;padding:24px;display:flex;justify-content:center;}
+  .container{width:100%;max-width:900px;display:flex;flex-direction:column;gap:18px;}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;}
+  h1{margin:0 0 6px;font-size:1.35rem;}
+  p.sub{margin:0;color:var(--muted);font-size:0.9rem;line-height:1.45;}
+  .tip{margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.35);font-size:0.86rem;line-height:1.45;color:#dbeafe;}
+  label.title{display:block;font-weight:600;margin-bottom:8px;font-size:0.95rem;}
+  textarea,input,select{width:100%;background:#0b0d12;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:0.85rem;}
+  textarea{resize:vertical;min-height:72px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;}
+  .toggle-item{display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:#12151d;border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
+  .toggle-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .toggle-left{display:flex;align-items:center;gap:8px;font-weight:600;font-size:0.86rem;cursor:pointer;}
+  .toggle-left input{width:auto;}
+  .toggle-desc{color:var(--muted);font-size:0.79rem;line-height:1.35;margin:0;}
+  .toggle-item input[type="number"],.toggle-item input[type="text"],.toggle-item select{width:96px;padding:4px 6px;font-size:0.8rem;}
+  .row{display:flex;gap:10px;align-items:center;margin-top:10px;}
+  button{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:10px 16px;font-weight:600;cursor:pointer;font-size:0.9rem;}
+  button.copied{background:var(--ok);}
+  .warn{color:#f59e0b;font-size:0.82rem;margin-top:6px;display:none;}
 </style>
 </head>
 <body>
@@ -55,8 +55,8 @@ button.copied{background:var(--ok);}
   </div>
 </div>
 <script>
-var PROTO = "vrchat:" + "//launch";
-var FLAGS = [
+const PROTO = "vrchat:" + "//launch";
+const FLAGS = [
   {id:"novr",label:"Force Desktop (--no-vr)",flag:"--no-vr",desc:"Forces Desktop mode on startup even if a VR headset is connected (not needed if using Steam Desktop launch button)."},
   {id:"debug",label:"Debug GUI (--enable-debug-gui)",flag:"--enable-debug-gui",desc:"Enables RShift + ` + 1-9 debug overlays for network stats, Udon values, and player info."},
   {id:"sdklog",label:"SDK Log Levels",flag:"--enable-sdk-log-levels",desc:"Outputs detailed VRChat SDK debug messages to your local output log."},
@@ -69,88 +69,132 @@ var FLAGS = [
   {id:"amd",label:"AMD Stutter Workaround",flag:"--enable-amd-stutter-workaround",desc:"Applies frame-pacing workaround for periodic micro-stutters on some AMD GPUs."},
   {id:"checks",label:"Enforce World Server Checks",flag:"--enforce-world-server-checks",desc:"Enforces strict server-side world validation checks for testing local builds."},
   {id:"popup",label:"Borderless (-popupwindow)",flag:"-popupwindow",desc:"Runs Desktop mode in a borderless windowed frame when paired with windowed mode."},
-  {id:"fps",label:"FPS Cap (--fps=)",type:"number",def:90,prefix:"--fps=",desc:"Sets maximum target frame rate in Desktop mode."},
-  {id:"profile",label:"Profile (--profile=)",type:"number",def:1,prefix:"--profile=",desc:"Launches with a separate local cache and login session slot (0, 1, 2...) for multi-client testing."},
-  {id:"prio",label:"Process Priority (-2..2)",type:"number",def:1,prefix:"--process-priority=",desc:"Sets Windows process priority from -2 (Low) to 2 (High); 1 = Above Normal."},
-  {id:"mprio",label:"Main Thread Priority",type:"number",def:1,prefix:"--main-thread-priority=",desc:"Sets priority specifically for Unity main thread (-2 to 2)."},
+  {id:"fps",label:"FPS Cap (--fps=)",type:"number",def:"90",prefix:"--fps=",desc:"Sets maximum target frame rate in Desktop mode."},
+  {id:"profile",label:"Profile (--profile=)",type:"number",def:"1",prefix:"--profile=",desc:"Launches with a separate local cache and login session slot (0, 1, 2...) for multi-client testing."},
+  {id:"prio",label:"Process Priority (-2..2)",type:"number",def:"1",prefix:"--process-priority=",desc:"Sets Windows process priority from -2 (Low) to 2 (High); 1 = Above Normal."},
+  {id:"mprio",label:"Main Thread Priority",type:"number",def:"1",prefix:"--main-thread-priority=",desc:"Sets priority specifically for Unity main thread (-2 to 2)."},
   {id:"aff",label:"CPU Affinity Mask",type:"text",def:"FFFF",prefix:"--affinity=",desc:"Hex bitmask restricting VRChat to specific CPU cores (e.g., FFFF for first 16 threads)."},
   {id:"midi",label:"MIDI Device",type:"text",def:"",prefix:"--midi=",quote:true,desc:"Connects a specific MIDI controller name for Udon MIDI input."},
   {id:"fs",label:"Fullscreen (0 or 1)",type:"select",opts:["0","1"],prefix:"-screen-fullscreen ",desc:"Unity flag: 0 launches in Windowed mode, 1 launches in Fullscreen."},
   {id:"res",label:"Resolution (WxH)",type:"text",def:"1920x1080",isRes:true,desc:"Unity flag: Sets custom Desktop window/screen width and height in pixels."}
 ];
-var grid = document.getElementById("flagsGrid");
-var rawUrl = document.getElementById("rawUrl");
-var output = document.getElementById("output");
-var warnMsg = document.getElementById("warnMsg");
-FLAGS.forEach(function(f){
-  var div = document.createElement("div");
+const grid = document.getElementById("flagsGrid");
+const rawUrl = document.getElementById("rawUrl");
+const output = document.getElementById("output");
+const warnMsg = document.getElementById("warnMsg");
+
+for (const f of FLAGS) {
+  const div = document.createElement("div");
   div.className = "toggle-item";
-  var inp = "";
-  if(f.type==="number") inp = "<input type=\\"number\\" id=\\"val_"+f.id+"\\" value=\\""+f.def+"\\">";
-  else if(f.type==="text") inp = "<input type=\\"text\\" id=\\"val_"+f.id+"\\" value=\\""+f.def+"\\">";
-  else if(f.type==="select") inp = "<select id=\\"val_"+f.id+"\\"><option>0</option><option>1</option></select>";
-  div.innerHTML = "<div class=\\"toggle-top\\"><label class=\\"toggle-left\\"><input type=\\"checkbox\\" id=\\"chk_"+f.id+"\\"> <span>"+f.label+"</span></label>"+inp+"</div><p class=\\"toggle-desc\\">"+f.desc+"</p>";
-  grid.appendChild(div);
-});
-function convertUrl(raw){
-  warnMsg.style.display = "none";
-  var s = raw.trim();
-  if(!s) return "";
-  var m = s.match(/--url=["\x27]([^"\x27]+)["\x27]/i);
-  if(m) s = m[1];
-  s = s.replace(/~shortName\(([^)]+)\)/gi, "&shortName=$1");
-  var finalUri = "";
-  if(s.indexOf(PROTO) === 0){ finalUri = s; }
-  else {
-    try {
-      var norm = s.indexOf("http") === 0 ? s : "https://" + s;
-      var u = new URL(norm);
-      var w = u.searchParams.get("worldId") || u.searchParams.get("id");
-      var i = u.searchParams.get("instanceId");
-      var sn = u.searchParams.get("shortName");
-      if(w){
-        var idPart = (i && w.indexOf(":") === -1) ? (w + ":" + i) : w;
-        finalUri = PROTO + "?id=" + idPart;
-        if(sn && finalUri.indexOf("shortName=") === -1) finalUri += "&shortName=" + sn;
-      }
-    } catch(e){}
-  }
-  if(!finalUri){ warnMsg.textContent = "Could not parse a valid VRChat world/instance link."; warnMsg.style.display = "block"; return ""; }
-  if(finalUri.indexOf("shortName=") === -1){ warnMsg.textContent = "Warning: Missing &shortName=... parameter. VRChat may send you to the Error World without it."; warnMsg.style.display = "block"; }
-  return "--url=\\"" + finalUri + "\\"";
-}
-function update(){
-  var parts = [];
-  var u = convertUrl(rawUrl.value);
-  if(u) parts.push(u);
-  FLAGS.forEach(function(f){
-    var chk = document.getElementById("chk_"+f.id);
-    if(chk && chk.checked){
-      if(f.isRes){
-        var sp = document.getElementById("val_"+f.id).value.toLowerCase().split("x");
-        if(sp.length===2 && sp[0].trim() && sp[1].trim()) parts.push("-screen-width "+sp[0].trim()+" -screen-height "+sp[1].trim());
-      } else if(f.prefix){
-        var v = document.getElementById("val_"+f.id).value;
-        parts.push(f.quote ? (f.prefix + "\"" + v + "\"") : (f.prefix + v));
-      } else { parts.push(f.flag); }
+  const top = document.createElement("div");
+  top.className = "toggle-top";
+  const lbl = document.createElement("label");
+  lbl.className = "toggle-left";
+  const chk = document.createElement("input");
+  chk.type = "checkbox";
+  chk.id = "chk_" + f.id;
+  const spn = document.createElement("span");
+  spn.textContent = f.label;
+  lbl.append(chk, spn);
+  top.appendChild(lbl);
+
+  if (f.type === "number" || f.type === "text") {
+    const inp = document.createElement("input");
+    inp.type = f.type;
+    inp.id = "val_" + f.id;
+    inp.value = f.def;
+    top.appendChild(inp);
+  } else if (f.type === "select") {
+    const sel = document.createElement("select");
+    sel.id = "val_" + f.id;
+    for (const o of f.opts) {
+      const opt = document.createElement("option");
+      opt.textContent = o;
+      sel.appendChild(opt);
     }
-  });
-  output.value = parts.join(" ");
+    top.appendChild(sel);
+  }
+  const p = document.createElement("p");
+  p.className = "toggle-desc";
+  p.textContent = f.desc;
+  div.append(top, p);
+  grid.appendChild(div);
+}
+
+function convertUrl(raw) {
+  warnMsg.style.display = "none";
+  let s = raw.trim();
+  if (!s) return "";
+  if (s.startsWith("--url=")) {
+    s = s.slice(6).replace(/^["']|["']$/g, "");
+  }
+  s = s.replace(/~shortName\(([^)]+)\)/gi, "&shortName=$1");
+  let finalUri = "";
+  if (s.startsWith(PROTO)) {
+    finalUri = s;
+  } else {
+    try {
+      const norm = s.startsWith("http") ? s : "https://" + s;
+      const u = new URL(norm);
+      const w = u.searchParams.get("worldId") || u.searchParams.get("id");
+      const i = u.searchParams.get("instanceId");
+      const sn = u.searchParams.get("shortName");
+      if (w) {
+        const idPart = (i && !w.includes(":")) ? (w + ":" + i) : w;
+        finalUri = PROTO + "?id=" + idPart;
+        if (sn && !finalUri.includes("shortName=")) finalUri += "&shortName=" + sn;
+      }
+    } catch (e) {}
+  }
+  if (!finalUri) {
+    warnMsg.textContent = "Could not parse a valid VRChat world/instance link.";
+    warnMsg.style.display = "block";
+    return "";
+  }
+  if (!finalUri.includes("shortName=")) {
+    warnMsg.textContent = "Warning: Missing &shortName=... parameter. VRChat may send you to the Error World without it.";
+    warnMsg.style.display = "block";
+  }
+  return '--url="' + finalUri + '"';
+}
+
+function update() {
+  const parts = new Array();
+  const u = convertUrl(rawUrl.value);
+  if (u) parts.push(u);
+  for (const f of FLAGS) {
+    const chk = document.getElementById("chk_" + f.id);
+    if (chk && chk.checked) {
+      if (f.isRes) {
+const sp = document.getElementById("val_" + f.id).value.toLowerCase().split("x");
+const w = sp.shift();
+const h = sp.shift();
+if (w && h && w.trim() && h.trim()) parts.push("-screen-width " + w.trim() + " -screen-height " + h.trim());
+} else if (f.prefix) {
+const v = document.getElementById("val_" + f.id).value;
+parts.push(f.quote ? (f.prefix + '"' + v + '"') : (f.prefix + v));
+} else {
+parts.push(f.flag);
+}
+}
+}
+output.value = parts.join(" ");
 }
 rawUrl.addEventListener("input", update);
 grid.addEventListener("input", update);
 grid.addEventListener("change", update);
-document.getElementById("copyBtn").addEventListener("click", function(){
-  if(!output.value) return;
-  navigator.clipboard.writeText(output.value);
-  var b = document.getElementById("copyBtn");
-  b.textContent = "Copied!"; b.classList.add("copied");
-  setTimeout(function(){ b.textContent = "Copy Launch Options"; b.classList.remove("copied"); }, 1500);
+document.getElementById("copyBtn").addEventListener("click", function() {
+if (!output.value) return;
+navigator.clipboard.writeText(output.value);
+const b = document.getElementById("copyBtn");
+b.textContent = "Copied!";
+b.classList.add("copied");
+setTimeout(function() { b.textContent = "Copy Launch Options"; b.classList.remove("copied"); }, 1500);
 });
-document.getElementById("clearBtn").addEventListener("click", function(){
-  rawUrl.value = "";
-  FLAGS.forEach(function(f){ document.getElementById("chk_"+f.id).checked = false; });
-  update();
+document.getElementById("clearBtn").addEventListener("click", function() {
+rawUrl.value = "";
+for (const f of FLAGS) document.getElementById("chk_" + f.id).checked = false;
+update();
 });
 
 
