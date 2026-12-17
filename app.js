@@ -267,3 +267,4 @@ for (const f of FLAGS) document.getElementById("chk_" + f.id).checked = false;
 update();
 });
 update();
+
