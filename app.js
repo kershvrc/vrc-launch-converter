@@ -1,25 +1,25 @@
 ﻿const PROTO = "vrchat:" + "//launch";
 const FLAGS = [
-  {id:"novr",label:"Force Desktop (--no-vr)",flag:"--no-vr",desc:"Forces Desktop mode on startup even if a VR headset is connected (not needed if using Steam Desktop launch button)."},
-  {id:"debug",label:"Debug GUI (--enable-debug-gui)",flag:"--enable-debug-gui",desc:"Enables RShift + ` + 1-9 debug overlays for network stats, Udon values, and player info."},
-  {id:"sdklog",label:"SDK Log Levels",flag:"--enable-sdk-log-levels",desc:"Outputs detailed VRChat SDK debug messages to your local output log."},
-  {id:"udonlog",label:"Udon Debug Logging",flag:"--enable-udon-debug-logging",desc:"Logs Udon script errors, exceptions, and stack traces for world creators."},
+  {id:"novr",label:"Force Desktop (--no-vr)",flag:"--no-vr",desc:"Forces Desktop mode on startup even if a VR headset is connected."},
+  {id:"debug",label:"Debug GUI",flag:"--enable-debug-gui",desc:"Enables RShift + ` + 1-9 debug overlays for network and Udon stats."},
+  {id:"sdklog",label:"SDK Log Levels",flag:"--enable-sdk-log-levels",desc:"Outputs detailed SDK debug messages to your local output log."},
+  {id:"udonlog",label:"Udon Debug Logging",flag:"--enable-udon-debug-logging",desc:"Logs Udon script errors and stack traces for world creators."},
   {id:"watchw",label:"Watch Worlds",flag:"--watch-worlds",desc:"Auto-reloads local test worlds whenever rebuilt in Unity."},
   {id:"watcha",label:"Watch Avatars",flag:"--watch-avatars",desc:"Auto-reloads local test avatars whenever rebuilt in Unity."},
-  {id:"skipreg",label:"Skip Registry Install",flag:"--skip-registry-install",desc:"Skips updating the Windows protocol handler on launch (useful for multiple clients)."},
-  {id:"nohwvid",label:"Disable HW Video Decode",flag:"--disable-hw-video-decoding",desc:"Forces CPU software video decoding; fixes green screens or crashes on certain GPU drivers."},
-  {id:"hwvid",label:"Enable HW Video Decode",flag:"--enable-hw-video-decoding",desc:"Explicitly forces GPU hardware acceleration for in-world video players."},
-  {id:"amd",label:"AMD Stutter Workaround",flag:"--enable-amd-stutter-workaround",desc:"Applies frame-pacing workaround for periodic micro-stutters on some AMD GPUs."},
-  {id:"checks",label:"Enforce World Server Checks",flag:"--enforce-world-server-checks",desc:"Enforces strict server-side world validation checks for testing local builds."},
-  {id:"popup",label:"Borderless (-popupwindow)",flag:"-popupwindow",desc:"Runs Desktop mode in a borderless windowed frame when paired with windowed mode."},
+  {id:"skipreg",label:"Skip Registry Install",flag:"--skip-registry-install",desc:"Skips updating the Windows protocol handler on launch."},
+  {id:"nohwvid",label:"Disable HW Video Decode",flag:"--disable-hw-video-decoding",desc:"Forces CPU software video decoding to fix green screens."},
+  {id:"hwvid",label:"Enable HW Video Decode",flag:"--enable-hw-video-decoding",desc:"Forces GPU hardware acceleration for in-world video players."},
+  {id:"amd",label:"AMD Stutter Workaround",flag:"--enable-amd-stutter-workaround",desc:"Applies frame-pacing workaround for micro-stutters on AMD GPUs."},
+  {id:"checks",label:"Enforce Server Checks",flag:"--enforce-world-server-checks",desc:"Enforces strict server-side world validation checks."},
+  {id:"popup",label:"Borderless (-popupwindow)",flag:"-popupwindow",desc:"Runs Desktop mode in a borderless windowed frame."},
   {id:"fps",label:"FPS Cap (--fps=)",type:"number",def:"90",prefix:"--fps=",desc:"Sets maximum target frame rate in Desktop mode."},
-  {id:"profile",label:"Profile (--profile=)",type:"number",def:"1",prefix:"--profile=",desc:"Launches with a separate local cache and login session slot (0, 1, 2...) for multi-client testing."},
-  {id:"prio",label:"Process Priority (-2..2)",type:"number",def:"1",prefix:"--process-priority=",desc:"Sets Windows process priority from -2 (Low) to 2 (High); 1 = Above Normal."},
-  {id:"mprio",label:"Main Thread Priority",type:"number",def:"1",prefix:"--main-thread-priority=",desc:"Sets priority specifically for Unity main thread (-2 to 2)."},
-  {id:"aff",label:"CPU Affinity Mask",type:"text",def:"FFFF",prefix:"--affinity=",desc:"Hex bitmask restricting VRChat to specific CPU cores (e.g., FFFF for first 16 threads)."},
+  {id:"profile",label:"Profile (--profile=)",type:"number",def:"1",prefix:"--profile=",desc:"Launches with a separate local cache and login slot (0, 1, 2...)."},
+  {id:"prio",label:"Process Priority (-2..2)",type:"number",def:"1",prefix:"--process-priority=",desc:"Sets Windows process priority from -2 (Low) to 2 (High)."},
+  {id:"mprio",label:"Main Thread Priority",type:"number",def:"1",prefix:"--main-thread-priority=",desc:"Sets priority for Unity main thread (-2 to 2)."},
+  {id:"aff",label:"CPU Affinity Mask",type:"text",def:"FFFF",prefix:"--affinity=",desc:"Hex bitmask restricting VRChat to specific CPU cores."},
   {id:"midi",label:"MIDI Device",type:"text",def:"",prefix:"--midi=",quote:true,desc:"Connects a specific MIDI controller name for Udon MIDI input."},
-  {id:"fs",label:"Fullscreen (0 or 1)",type:"select",opts:["0","1"],prefix:"-screen-fullscreen ",desc:"Unity flag: 0 launches in Windowed mode, 1 launches in Fullscreen."},
-  {id:"res",label:"Resolution (WxH)",type:"text",def:"1920x1080",isRes:true,desc:"Unity flag: Sets custom Desktop window/screen width and height in pixels."}
+  {id:"fs",label:"Fullscreen (0 or 1)",type:"select",opts:["0","1"],prefix:"-screen-fullscreen ",desc:"Unity flag: 0 = Windowed mode, 1 = Fullscreen."},
+  {id:"res",label:"Resolution (WxH)",type:"text",def:"1920x1080",isRes:true,desc:"Unity flag: Sets custom Desktop width and height in pixels."}
 ];
 
 const PRESETS = {
@@ -33,6 +33,15 @@ const grid = document.getElementById("flagsGrid");
 const rawUrl = document.getElementById("rawUrl");
 const output = document.getElementById("output");
 const warnMsg = document.getElementById("warnMsg");
+const summaryBox = document.getElementById("summaryBox");
+const sumWorldName = document.getElementById("sumWorldName");
+const sumGroupName = document.getElementById("sumGroupName");
+const worldLink = document.getElementById("worldLink");
+const groupLink = document.getElementById("groupLink");
+const groupRow = document.getElementById("groupRow");
+const nickWorld = document.getElementById("nickWorld");
+const nickGroup = document.getElementById("nickGroup");
+const nickGroupWrap = document.getElementById("nickGroupWrap");
 const pWorld = document.getElementById("pWorld");
 const pInst = document.getElementById("pInst");
 const pRegion = document.getElementById("pRegion");
@@ -40,6 +49,9 @@ const pAccess = document.getElementById("pAccess");
 const pGroup = document.getElementById("pGroup");
 const pAge = document.getElementById("pAge");
 const pShort = document.getElementById("pShort");
+
+let activeWorldId = "";
+let activeGroupId = "";
 
 for (const f of FLAGS) {
   const div = document.createElement("div");
@@ -71,9 +83,44 @@ for (const f of FLAGS) {
   grid.appendChild(div);
 }
 
+function getSavedLabel(id) {
+  try { return localStorage.getItem("vrc_lbl_" + id) || ""; } catch (e) { return ""; }
+}
+function saveLabel(id, val) {
+  try {
+    if (val.trim()) localStorage.setItem("vrc_lbl_" + id, val.trim());
+    else localStorage.removeItem("vrc_lbl_" + id);
+  } catch (e) {}
+}
+
+function refreshSummaryUI() {
+  if (!activeWorldId) {
+    summaryBox.style.display = "none";
+    return;
+  }
+  summaryBox.style.display = "flex";
+  worldLink.href = "https://vrchat.com" + encodeURIComponent(activeWorldId);
+  const wNick = getSavedLabel(activeWorldId);
+  sumWorldName.textContent = wNick ? (wNick + " (" + activeWorldId + ")") : activeWorldId;
+
+  if (activeGroupId) {
+    groupRow.style.display = "flex";
+    nickGroupWrap.style.display = "block";
+    groupLink.href = "https://vrchat.com" + encodeURIComponent(activeGroupId);
+    const gNick = getSavedLabel(activeGroupId);
+    sumGroupName.textContent = gNick ? (gNick + " (" + activeGroupId + ")") : activeGroupId;
+  } else {
+    groupRow.style.display = "none";
+    nickGroupWrap.style.display = "none";
+  }
+}
+
 function clearParsed() {
+  activeWorldId = ""; activeGroupId = "";
   pWorld.value = ""; pInst.value = ""; pRegion.value = "";
   pAccess.value = ""; pGroup.value = ""; pAge.value = ""; pShort.value = "";
+  nickWorld.value = ""; nickGroup.value = "";
+  summaryBox.style.display = "none";
 }
 
 function convertAndInspect(raw) {
@@ -115,11 +162,12 @@ function convertAndInspect(raw) {
   } catch (e) {}
 
   if (!finalUri || !worldId) {
-    warnMsg.textContent = "Could not parse a valid VRChat world/instance link. Paste the full link from the VRChat website or VRCX.";
+    warnMsg.textContent = "Could not parse a valid VRChat world/instance link.";
     warnMsg.style.display = "block";
     return "";
   }
 
+  activeWorldId = worldId;
   pWorld.value = worldId;
   pShort.value = shortName || "Missing!";
   pAge.value = "No";
@@ -133,7 +181,7 @@ function convertAndInspect(raw) {
     let groupAccess = "";
     for (const p of parts) {
       if (p.startsWith("region(")) pRegion.value = p.slice(7, -1);
-      else if (p.startsWith("group(")) { pGroup.value = p.slice(6, -1); pAccess.value = "Group"; }
+      else if (p.startsWith("group(")) { activeGroupId = p.slice(6, -1); pGroup.value = activeGroupId; pAccess.value = "Group"; }
       else if (p.startsWith("groupAccessType(")) groupAccess = p.slice(16, -1);
       else if (p.startsWith("hidden(")) pAccess.value = "Friends+";
       else if (p.startsWith("friends(")) pAccess.value = "Friends Only";
@@ -143,8 +191,12 @@ function convertAndInspect(raw) {
     if (pAccess.value === "Group" && groupAccess) pAccess.value = "Group (" + groupAccess + ")";
   }
 
+  nickWorld.value = getSavedLabel(activeWorldId);
+  nickGroup.value = activeGroupId ? getSavedLabel(activeGroupId) : "";
+  refreshSummaryUI();
+
   if (!finalUri.includes("shortName=")) {
-    warnMsg.textContent = "Warning: Missing &shortName=... token! Copy the full link directly from the VRChat website or VRCX so VRChat does not send you to the Error World.";
+    warnMsg.textContent = "Warning: Missing &shortName=... token! Copy the full link from VRChat or VRCX.";
     warnMsg.style.display = "block";
   }
 
@@ -160,45 +212,47 @@ function update() {
     if (chk && chk.checked) {
       if (f.isRes) {
         const sp = document.getElementById("val_" + f.id).value.toLowerCase().split("x");
-        const w = sp.shift(); const h = sp.shift();
-        if (w && h && w.trim() && h.trim()) parts.push("-screen-width " + w.trim() + " -screen-height " + h.trim());
-      } else if (f.prefix) {
-        const v = document.getElementById("val_" + f.id).value;
-        parts.push(f.quote ? (f.prefix + '"' + v + '"') : (f.prefix + v));
-      } else { parts.push(f.flag); }
-    }
-  }
-  output.value = parts.join(" ");
+const w = sp.shift(); const h = sp.shift();
+if (w && h && w.trim() && h.trim()) parts.push("-screen-width " + w.trim() + " -screen-height " + h.trim());
+} else if (f.prefix) {
+const v = document.getElementById("val_" + f.id).value;
+parts.push(f.quote ? (f.prefix + '"' + v + '"') : (f.prefix + v));
+} else { parts.push(f.flag); }
 }
-
+}
+output.value = parts.join(" ");
+}
+nickWorld.addEventListener("input", function() {
+if (activeWorldId) { saveLabel(activeWorldId, nickWorld.value); refreshSummaryUI(); }
+});
+nickGroup.addEventListener("input", function() {
+if (activeGroupId) { saveLabel(activeGroupId, nickGroup.value); refreshSummaryUI(); }
+});
 for (const btn of document.querySelectorAll(".preset-btn")) {
-  btn.addEventListener("click", function() {
-    const p = PRESETS[btn.dataset.preset];
-    if (!p) return;
-    for (const f of FLAGS) {
-      document.getElementById("chk_" + f.id).checked = p.checks.includes(f.id);
-      if (p.vals[f.id] !== undefined) document.getElementById("val_" + f.id).value = p.vals[f.id];
-    }
-    update();
-  });
+btn.addEventListener("click", function() {
+const p = PRESETS[btn.dataset.preset];
+if (!p) return;
+for (const f of FLAGS) {
+document.getElementById("chk_" + f.id).checked = p.checks.includes(f.id);
+if (p.vals[f.id] !== undefined) document.getElementById("val_" + f.id).value = p.vals[f.id];
 }
-
+update();
+});
+}
 rawUrl.addEventListener("input", update);
 grid.addEventListener("input", update);
 grid.addEventListener("change", update);
-
 document.getElementById("copyBtn").addEventListener("click", function() {
-  if (!output.value) return;
-  navigator.clipboard.writeText(output.value);
-  const b = document.getElementById("copyBtn");
-  b.textContent = "Copied!"; b.classList.add("copied");
-  setTimeout(function() { b.textContent = "Copy Launch Options"; b.classList.remove("copied"); }, 1500);
+if (!output.value) return;
+navigator.clipboard.writeText(output.value);
+const b = document.getElementById("copyBtn");
+b.textContent = "Copied!"; b.classList.add("copied");
+setTimeout(function() { b.textContent = "Copy Launch Options"; b.classList.remove("copied"); }, 1500);
 });
-
 document.getElementById("clearBtn").addEventListener("click", function() {
-  rawUrl.value = "";
-  clearParsed();
-  for (const f of FLAGS) document.getElementById("chk_" + f.id).checked = false;
-  update();
+rawUrl.value = "";
+clearParsed();
+for (const f of FLAGS) document.getElementById("chk_" + f.id).checked = false;
+update();
 });
 update();

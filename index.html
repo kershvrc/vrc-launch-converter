@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VRChat Launch Option Converter & Shared Homeworld Tool</title>
+<title>VRC Launch Converter</title>
 <style>
   :root{--bg:#0f1117;--card:#181c25;--border:#2a3142;--text:#e6e9f0;--muted:#94a3b8;--accent:#3b82f6;--ok:#10b981;}
   *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;}
@@ -14,7 +14,10 @@
   h2{margin:0 0 10px;font-size:1.05rem;}
   p.sub{margin:0;color:var(--muted);font-size:0.9rem;line-height:1.45;}
   .tip{margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.35);font-size:0.86rem;line-height:1.45;color:#dbeafe;}
-  .lock-note{margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.35);font-size:0.84rem;line-height:1.45;color:#fde68a;}
+  .summary-box{margin-top:12px;padding:12px;border-radius:8px;background:#111827;border:1px solid #334155;display:none;flex-direction:column;gap:8px;}
+  .summary-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+  .ext-link{color:#60a5fa;text-decoration:none;font-size:0.84rem;font-weight:600;}
+  .ext-link:hover{text-decoration:underline;}
   .guide-list{margin:8px 0 0;padding-left:20px;color:#cbd5e1;font-size:0.88rem;line-height:1.55;}
   .guide-list li{margin-bottom:6px;}
   label.title{display:block;font-weight:600;margin-bottom:8px;font-size:0.95rem;}
@@ -42,18 +45,16 @@
 <body>
 <div class="container">
   <div class="card">
-    <h1>VRChat Launch Option Converter &amp; Shared Homeworld Tool</h1>
-    <p class="sub">Converts web or VRCX launch links into Steam <code>--url="..."</code> launch options, inspects locked instance details, and appends boot flags.</p>
-    <div class="tip"><strong>Steam VR &amp; Desktop Tip:</strong> If you leave all boot toggles unchecked and paste <em>only</em> the <code>--url="..."</code> string into Steam Launch Options, it works automatically with both Steam&#39;s <strong>Launch VRChat in VR</strong> and <strong>Launch VRChat in Desktop Mode</strong> buttons. Only enable <code>--no-vr</code> to force Desktop mode without Steam asking.</div>
+    <h1>VRChat Launch Option Converter</h1>
+    <p class="sub">Converts web or VRCX links into Steam <code>--url="..."</code> launch options, links directly to the World/Group pages, and appends boot flags.</p>
+    <div class="tip"><strong>Steam Tip:</strong> Leave all toggles unchecked and paste <em>only</em> <code>--url="..."</code> into Steam Launch Options to work with both Steam&#39;s <strong>VR</strong> and <strong>Desktop</strong> launch buttons.</div>
   </div>
 
   <div class="card">
-    <h2>How a Shared Homeworld Works &amp; Why You Need a Link First</h2>
+    <h2>Shared Homeworld Setup</h2>
     <ul class="guide-list">
-      <li><strong>Why You Must Generate the Link on VRChat or VRCX First:</strong> When you create an instance on the <strong>VRChat Website</strong> or inside <strong>VRCX</strong>, VRChat&#39;s servers register that exact combination of World, Instance ID, Region, Access Type, Group, and Age Gate and bind it to a unique 8-character <code>&amp;shortName=...</code> token.</li>
-      <li><strong>Why Instance Fields Are Locked (Read-Only):</strong> Because <code>shortName</code> is cryptographically tied to those exact settings on VRChat&#39;s backend, manually changing the region, instance name, or access type on an existing link causes a server mismatch and drops you into the <strong>Error World</strong>. To change room settings, create a fresh instance in VRChat or VRCX first.</li>
-      <li><strong>How to Grab Your Link:</strong> On the <strong>VRChat Website</strong>, pick your world and instance settings, then right-click <em>Launch World</em> &rarr; <em>Copy link address</em>. In <strong>VRCX</strong>, open the world/instance dialog and copy the launch URL.</li>
-      <li><strong>Sharing With Friends:</strong> Give the exact same <code>--url="..."</code> output to everyone sharing the homeworld so you all spawn into the same instance whenever you boot VRChat.</li>
+      <li><strong>Generate on VRChat or VRCX First:</strong> VRChat binds each new instance to an 8-character <code>&amp;shortName=...</code> token. Always create the instance on the VRChat website or VRCX first so the token matches your room settings.</li>
+      <li><strong>Browser Privacy Note:</strong> VRChat blocks third-party sites from auto-fetching world or group display names, so use the direct VRChat links below to view them or add your own saved nickname.</li>
     </ul>
   </div>
 
@@ -61,47 +62,46 @@
     <label class="title" for="rawUrl">1. Paste VRChat Website or VRCX Launch Link</label>
     <textarea id="rawUrl" placeholder="Paste https://vrchat.com?... or vrchat://launch?..."></textarea>
     <div id="warnMsg" class="warn"></div>
-    <div class="lock-note"><strong>Parsed Instance Details (Read-Only):</strong> These values are extracted from your pasted link so you can verify your room settings. Want a different region, world, or access type? Generate a new link on VRChat or VRCX and paste it above.</div>
+
+    <div id="summaryBox" class="summary-box">
+      <div class="summary-row">
+        <div><strong>World:</strong> <span id="sumWorldName">Unlabeled World</span></div>
+        <a id="worldLink" class="ext-link" href="#" target="_blank" rel="noopener">Open World Page &nearr;</a>
+      </div>
+      <div class="summary-row" id="groupRow" style="display:none;">
+        <div><strong>Group:</strong> <span id="sumGroupName">Unlabeled Group</span></div>
+        <a id="groupLink" class="ext-link" href="#" target="_blank" rel="noopener">Open Group Page &nearr;</a>
+      </div>
+      <div class="parsed-grid" style="margin-top:4px;">
+        <div>
+          <label class="small" for="nickWorld">Nickname This World (Saved Locally)</label>
+          <input type="text" id="nickWorld" placeholder="e.g. Cozy Homeworld">
+        </div>
+        <div id="nickGroupWrap" style="display:none;">
+          <label class="small" for="nickGroup">Nickname This Group (Saved Locally)</label>
+          <input type="text" id="nickGroup" placeholder="e.g. Main Friend Group">
+        </div>
+      </div>
+    </div>
 
     <div class="parsed-grid">
-      <div>
-        <label class="small" for="pWorld">World ID</label>
-        <input type="text" id="pWorld" readonly placeholder="—">
-      </div>
-      <div>
-        <label class="small" for="pInst">Instance ID</label>
-        <input type="text" id="pInst" readonly placeholder="—">
-      </div>
-      <div>
-        <label class="small" for="pRegion">Region</label>
-        <input type="text" id="pRegion" readonly placeholder="—">
-      </div>
-      <div>
-        <label class="small" for="pAccess">Access Type</label>
-        <input type="text" id="pAccess" readonly placeholder="—">
-      </div>
-      <div>
-        <label class="small" for="pGroup">Group ID</label>
-        <input type="text" id="pGroup" readonly placeholder="None">
-      </div>
-      <div>
-        <label class="small" for="pAge">18+ Age Gate</label>
-        <input type="text" id="pAge" readonly placeholder="No">
-      </div>
-      <div>
-        <label class="small" for="pShort">Short Name Token</label>
-        <input type="text" id="pShort" readonly placeholder="Missing">
-      </div>
+      <div><label class="small" for="pWorld">World ID</label><input type="text" id="pWorld" readonly placeholder="—"></div>
+      <div><label class="small" for="pInst">Instance ID</label><input type="text" id="pInst" readonly placeholder="—"></div>
+      <div><label class="small" for="pRegion">Region</label><input type="text" id="pRegion" readonly placeholder="—"></div>
+      <div><label class="small" for="pAccess">Access Type</label><input type="text" id="pAccess" readonly placeholder="—"></div>
+      <div><label class="small" for="pGroup">Group ID</label><input type="text" id="pGroup" readonly placeholder="None"></div>
+      <div><label class="small" for="pAge">18+ Age Gate</label><input type="text" id="pAge" readonly placeholder="No"></div>
+      <div><label class="small" for="pShort">Short Name Token</label><input type="text" id="pShort" readonly placeholder="Missing"></div>
     </div>
   </div>
 
   <div class="card">
-    <label class="title">2. Boot Option Presets &amp; Toggles (Safe to Change Anytime)</label>
+    <label class="title">2. Boot Option Presets &amp; Toggles</label>
     <div class="preset-bar">
-      <button type="button" class="preset-btn" data-preset="clean">Daily VR / Steam Prompt (None)</button>
-      <button type="button" class="preset-btn" data-preset="desktop">Desktop Windowed (90 FPS)</button>
-      <button type="button" class="preset-btn" data-preset="creator">Udon &amp; SDK Creator Debug</button>
-      <button type="button" class="preset-btn" data-preset="multiclient">Second Client (Profile 1)</button>
+      <button type="button" class="preset-btn" data-preset="clean">Daily VR (None)</button>
+      <button type="button" class="preset-btn" data-preset="desktop">Desktop 90 FPS</button>
+      <button type="button" class="preset-btn" data-preset="creator">Creator Debug</button>
+      <button type="button" class="preset-btn" data-preset="multiclient">Second Client</button>
     </div>
     <div class="grid" id="flagsGrid"></div>
   </div>
@@ -115,6 +115,6 @@
     </div>
   </div>
 </div>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
