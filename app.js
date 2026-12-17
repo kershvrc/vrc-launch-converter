@@ -1,4 +1,5 @@
-﻿const PROTO = "vrchat:" + "//launch";
+﻿const Q = String.fromCharCode(63);
+const PROTO = "vrchat:" + "//launch";
 const VRC_HOME = "https://vrchat.com";
 const WWT_BASE = "https://vrcwwt.com";
 
@@ -61,6 +62,13 @@ const ageWrap = document.getElementById("ageWrap");
 
 let lastLookedUpWorld = "";
 
+try {
+  const savedUser = localStorage.getItem("vrc_saved_usr");
+  const savedGroup = localStorage.getItem("vrc_saved_grp");
+  if (savedUser) bUser.value = savedUser;
+  if (savedGroup) bGroup.value = savedGroup;
+} catch (e) {}
+
 for (const f of FLAGS) {
   const div = document.createElement("div");
   div.className = "toggle-item";
@@ -96,7 +104,7 @@ function setThumbnailWithFallback(rawThumb) {
     wpImg.style.display = "none";
     return;
   }
-  const proxyUrl = "https://wsrv.nl" + encodeURIComponent(rawThumb) + "&w=320&output=webp";
+  const proxyUrl = "https://wsrv.nl" + Q + "url=" + encodeURIComponent(rawThumb) + "&w=320&output=webp";
   wpImg.referrerPolicy = "no-referrer";
   wpImg.onerror = function() {
     if (wpImg.src !== proxyUrl) {
@@ -105,8 +113,26 @@ function setThumbnailWithFallback(rawThumb) {
       wpImg.style.display = "none";
     }
   };
-  wpImg.src = rawThumb;
+  wpImg.src = proxyUrl;
   wpImg.style.display = "block";
+}
+
+function extractWorldRecord(data, worldId) {
+  if (!data) return null;
+  if (data.contents && typeof data.contents === "string") {
+    try { data = JSON.parse(data.contents); } catch (e) { return null; }
+  }
+  if (Array.isArray(data)) {
+    return data.find(function(x) { return x && (x.id === worldId || x.world_id === worldId); }) || data.shift();
+  }
+  if (data.worlds && Array.isArray(data.worlds)) {
+    return data.worlds.find(function(x) { return x && (x.id === worldId || x.world_id === worldId); }) || data.worlds.shift();
+  }
+  if (data.results && Array.isArray(data.results)) {
+    return data.results.find(function(x) { return x && (x.id === worldId || x.world_id === worldId); }) || data.results.shift();
+  }
+  if (data.world) return data.world;
+  return data;
 }
 
 async function fetchWorldInfo(worldId) {
@@ -120,31 +146,33 @@ async function fetchWorldInfo(worldId) {
 
   worldPreview.style.display = "flex";
   wpImg.style.display = "none";
-  wpTitle.textContent = "Looking up world info on VRC Search...";
+  wpTitle.textContent = "Loading world info from VRC Search (WWT)...";
   wpAuthor.textContent = worldId;
   wpDesc.textContent = "";
   wpTags.textContent = "";
 
-  const target = WWT_BASE + "/api/worlds/" + encodeURIComponent(worldId);
-  const searchTarget = WWT_BASE + "/api/worlds?q=" + encodeURIComponent(worldId);
+  const wwtDirect = WWT_BASE + "/api/worlds/" + encodeURIComponent(worldId);
+  const wwtSearch = WWT_BASE + "/api/worlds" + Q + "q=" + encodeURIComponent(worldId);
   const endpoints = [
-    target,
-    "https://corsproxy.io?" + encodeURIComponent(target),
-    "https://allorigins.win" + encodeURIComponent(target),
-    "https://corsproxy.io?" + encodeURIComponent(searchTarget)
+    wwtDirect,
+    "https://corsproxy.io" + Q + encodeURIComponent(wwtDirect),
+    "https://allorigins.win" + Q + "url=" + encodeURIComponent(wwtDirect),
+    "https://corsproxy.io" + Q + encodeURIComponent(wwtSearch),
+    "https://allorigins.win" + Q + "url=" + encodeURIComponent(wwtSearch)
   ];
 
   for (const url of endpoints) {
     try {
       const res = await fetch(url);
       if (!res.ok) continue;
-      const data = await res.json();
-      const item = Array.isArray(data) ? data.shift() : (data.worlds ? data.worlds.shift() : (data.results ? data.results.shift() : (data.world ? data.world : data)));
+      const rawJson = await res.json();
+      const item = extractWorldRecord(rawJson, worldId);
       if (item && (item.name || item.title)) {
         wpTitle.textContent = item.name || item.title;
-        wpAuthor.textContent = item.authorName ? ("By " + item.authorName) : (item.author ? ("By " + item.author) : worldId);
+        const author = item.authorName || item.author_name || item.author || "";
+        wpAuthor.textContent = author ? ("By " + author) : worldId;
         wpDesc.textContent = item.description || "";
-        const thumb = item.thumbnailImageUrl || item.imageUrl || item.thumbnail_url || item.thumbnail || "";
+        const thumb = item.thumbnailImageUrl || item.imageUrl || item.thumbnail_url || item.image_url || item.thumbnail || "";
         setThumbnailWithFallback(thumb);
         const stats = new Array();
         if (item.visits) stats.push("Visits: " + Number(item.visits).toLocaleString());
@@ -157,48 +185,55 @@ async function fetchWorldInfo(worldId) {
   }
 
   wpTitle.textContent = "World Preview Unavailable (Private/Unindexed)";
-  wpAuthor.textContent = "Use the VRC ↗ or WWT ↗ links below to view this world.";
+  wpAuthor.textContent = "Click WWT ↗ or VRC ↗ below to open this world page.";
 }
 
 function syncAccessVisibility() {
   const isGroup = (bAccess.value === "group");
   groupWrap.style.display = isGroup ? "block" : "none";
-  groupAccessWrap.style.display = isGroup ? "block" : "none";
-  ageWrap.style.display = isGroup ? "flex" : "none";
-  if (!isGroup) bAge.checked = false;
-  userWrap.style.display = (!isGroup && bAccess.value !== "public") ? "block" : "none";
+groupAccessWrap.style.display = isGroup ? "block" : "none";
+ageWrap.style.display = isGroup ? "flex" : "none";
+if (!isGroup) bAge.checked = false;
+userWrap.style.display = (!isGroup && bAccess.value !== "public") ? "block" : "none";
 }
-
 function syncExtLinks() {
-  const w = bWorld.value.trim();
-  if (w.startsWith("wrld_")) {
-    worldLink.href = VRC_HOME + "world/" + encodeURIComponent(w);
-    worldLink.style.display = "inline";
-    wwtLink.href = WWT_BASE + "/worlds/?q=" + encodeURIComponent(w);
-    wwtLink.style.display = "inline";
-    fetchWorldInfo(w);
-  } else {
-    worldLink.style.display = "none";
-    wwtLink.style.display = "none";
-    worldPreview.style.display = "none";
-    lastLookedUpWorld = "";
-  }
-  const g = bGroup.value.trim();
-  if (bAccess.value === "group" && g.startsWith("grp_")) {
-    groupLink.href = VRC_HOME + "group/" + encodeURIComponent(g);
-    groupLink.style.display = "inline";
-  } else {
-    groupLink.style.display = "none";
-  }
+const w = bWorld.value.trim();
+if (w.startsWith("wrld_")) {
+worldLink.href = VRC_HOME + "world/" + encodeURIComponent(w);
+worldLink.style.display = "inline";
+wwtLink.href = WWT_BASE + "/worlds/" + Q + "q=" + encodeURIComponent(w);
+wwtLink.style.display = "inline";
+fetchWorldInfo(w);
+} else {
+worldLink.style.display = "none";
+wwtLink.style.display = "none";
+worldPreview.style.display = "none";
+lastLookedUpWorld = "";
 }
-
+const g = bGroup.value.trim();
+if (bAccess.value === "group" && g.startsWith("grp_")) {
+groupLink.href = VRC_HOME + "group/" + encodeURIComponent(g);
+groupLink.style.display = "inline";
+} else {
+groupLink.style.display = "none";
+}
+}
 function parseIntoBuilder(raw) {
-  let s = raw.replace(/\s+/g, "").trim();
-  if (!s) return;
+let s = raw.replace(/\s+/g, "").trim();
+if (!s) return;
 if (s.startsWith("--url=")) s = s.slice(6).replace(/^["']|["']$/g, "");
 s = s.replace(/~shortName\(([^)]+)\)/gi, "&shortName=$1");
+const pathWorld = s.match(/(wrld_[a-f0-9-]{36})/i);
+const pathGroup = s.match(/(grp_[a-f0-9-]{36})/i);
+const pathUser = s.match(/(usr_[a-f0-9-]{36})/i);
+if (pathWorld) bWorld.value = pathWorld[1];
+if (pathGroup) {
+bGroup.value = pathGroup[1];
+bAccess.value = "group";
+}
+if (pathUser) bUser.value = pathUser[1];
 try {
-const qIdx = s.indexOf("?");
+const qIdx = s.indexOf(Q);
 const queryStr = qIdx !== -1 ? s.slice(qIdx + 1) : "";
 const params = new URLSearchParams(queryStr);
 const w = params.get("worldId") || params.get("id") || "";
@@ -243,6 +278,7 @@ const acc = bAccess.value;
 if (acc === "group") {
 const g = bGroup.value.trim();
 if (g) {
+try { localStorage.setItem("vrc_saved_grp", g); } catch (e) {}
 tags += "~group(" + g + ")~groupAccessType(" + bGroupAccess.value + ")";
 } else {
 warnMsg.textContent = "Enter a Group ID (grp_...) for a Group instance, or switch Access Type.";
@@ -252,6 +288,7 @@ if (bAge.checked) tags += "~ageGate";
 } else if (acc === "hidden" || acc === "friends" || acc === "private") {
 const u = bUser.value.trim();
 if (u) {
+try { localStorage.setItem("vrc_saved_usr", u); } catch (e) {}
 tags += "~" + acc + "(" + u + ")";
 } else {
 warnMsg.textContent = "Enter your Owner User ID (usr_...) for Friends+, Friends, or Invite instances.";
@@ -259,7 +296,7 @@ warnMsg.style.display = "block";
 }
 }
 tags += "~region(" + bRegion.value + ")";
-let uri = PROTO + "?id=" + w + ":" + inst + tags;
+let uri = PROTO + Q + "id=" + w + ":" + inst + tags;
 const sn = bShort.value.trim();
 if (sn) uri += "&shortName=" + sn;
 return '--url="' + uri + '"';
@@ -313,7 +350,7 @@ b.textContent = "Copied!"; b.classList.add("copied");
 setTimeout(function() { b.textContent = "Copy Launch Options"; b.classList.remove("copied"); }, 1500);
 });
 document.getElementById("clearBtn").addEventListener("click", function() {
-rawUrl.value = ""; bWorld.value = ""; bInst.value = ""; bGroup.value = ""; bUser.value = ""; bShort.value = ""; bAge.checked = false;
+rawUrl.value = ""; bWorld.value = ""; bInst.value = ""; bShort.value = ""; bAge.checked = false;
 for (const f of FLAGS) document.getElementById("chk_" + f.id).checked = false;
 update();
 });
