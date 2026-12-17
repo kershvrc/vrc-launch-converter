@@ -1,4 +1,5 @@
 ﻿const PROTO = "vrchat:" + "//launch";
+const VRC_HOME = "https://vrchat.com/home/";
 const FLAGS = [
   {id:"novr",label:"Force Desktop (--no-vr)",flag:"--no-vr",desc:"Forces Desktop mode on startup even if a VR headset is connected."},
   {id:"debug",label:"Debug GUI",flag:"--enable-debug-gui",desc:"Enables RShift + ` + 1-9 debug overlays for network and Udon stats."},
@@ -33,15 +34,8 @@ const grid = document.getElementById("flagsGrid");
 const rawUrl = document.getElementById("rawUrl");
 const output = document.getElementById("output");
 const warnMsg = document.getElementById("warnMsg");
-const summaryBox = document.getElementById("summaryBox");
-const sumWorldName = document.getElementById("sumWorldName");
-const sumGroupName = document.getElementById("sumGroupName");
 const worldLink = document.getElementById("worldLink");
 const groupLink = document.getElementById("groupLink");
-const groupRow = document.getElementById("groupRow");
-const nickWorld = document.getElementById("nickWorld");
-const nickGroup = document.getElementById("nickGroup");
-const nickGroupWrap = document.getElementById("nickGroupWrap");
 const pWorld = document.getElementById("pWorld");
 const pInst = document.getElementById("pInst");
 const pRegion = document.getElementById("pRegion");
@@ -49,9 +43,6 @@ const pAccess = document.getElementById("pAccess");
 const pGroup = document.getElementById("pGroup");
 const pAge = document.getElementById("pAge");
 const pShort = document.getElementById("pShort");
-
-let activeWorldId = "";
-let activeGroupId = "";
 
 for (const f of FLAGS) {
   const div = document.createElement("div");
@@ -83,44 +74,11 @@ for (const f of FLAGS) {
   grid.appendChild(div);
 }
 
-function getSavedLabel(id) {
-  try { return localStorage.getItem("vrc_lbl_" + id) || ""; } catch (e) { return ""; }
-}
-function saveLabel(id, val) {
-  try {
-    if (val.trim()) localStorage.setItem("vrc_lbl_" + id, val.trim());
-    else localStorage.removeItem("vrc_lbl_" + id);
-  } catch (e) {}
-}
-
-function refreshSummaryUI() {
-  if (!activeWorldId) {
-    summaryBox.style.display = "none";
-    return;
-  }
-  summaryBox.style.display = "flex";
-  worldLink.href = "https://vrchat.com" + encodeURIComponent(activeWorldId);
-  const wNick = getSavedLabel(activeWorldId);
-  sumWorldName.textContent = wNick ? (wNick + " (" + activeWorldId + ")") : activeWorldId;
-
-  if (activeGroupId) {
-    groupRow.style.display = "flex";
-    nickGroupWrap.style.display = "block";
-    groupLink.href = "https://vrchat.com" + encodeURIComponent(activeGroupId);
-    const gNick = getSavedLabel(activeGroupId);
-    sumGroupName.textContent = gNick ? (gNick + " (" + activeGroupId + ")") : activeGroupId;
-  } else {
-    groupRow.style.display = "none";
-    nickGroupWrap.style.display = "none";
-  }
-}
-
 function clearParsed() {
-  activeWorldId = ""; activeGroupId = "";
   pWorld.value = ""; pInst.value = ""; pRegion.value = "";
   pAccess.value = ""; pGroup.value = ""; pAge.value = ""; pShort.value = "";
-  nickWorld.value = ""; nickGroup.value = "";
-  summaryBox.style.display = "none";
+  worldLink.style.display = "none";
+  groupLink.style.display = "none";
 }
 
 function convertAndInspect(raw) {
@@ -167,8 +125,10 @@ function convertAndInspect(raw) {
     return "";
   }
 
-  activeWorldId = worldId;
   pWorld.value = worldId;
+  worldLink.href = VRC_HOME + "world/" + encodeURIComponent(worldId);
+  worldLink.style.display = "inline";
+
   pShort.value = shortName || "Missing!";
   pAge.value = "No";
   pAccess.value = "Public";
@@ -181,7 +141,13 @@ function convertAndInspect(raw) {
     let groupAccess = "";
     for (const p of parts) {
       if (p.startsWith("region(")) pRegion.value = p.slice(7, -1);
-      else if (p.startsWith("group(")) { activeGroupId = p.slice(6, -1); pGroup.value = activeGroupId; pAccess.value = "Group"; }
+      else if (p.startsWith("group(")) {
+        const gid = p.slice(6, -1);
+        pGroup.value = gid;
+        pAccess.value = "Group";
+        groupLink.href = VRC_HOME + "group/" + encodeURIComponent(gid);
+        groupLink.style.display = "inline";
+      }
       else if (p.startsWith("groupAccessType(")) groupAccess = p.slice(16, -1);
       else if (p.startsWith("hidden(")) pAccess.value = "Friends+";
       else if (p.startsWith("friends(")) pAccess.value = "Friends Only";
@@ -190,10 +156,6 @@ function convertAndInspect(raw) {
     }
     if (pAccess.value === "Group" && groupAccess) pAccess.value = "Group (" + groupAccess + ")";
   }
-
-  nickWorld.value = getSavedLabel(activeWorldId);
-  nickGroup.value = activeGroupId ? getSavedLabel(activeGroupId) : "";
-  refreshSummaryUI();
 
   if (!finalUri.includes("shortName=")) {
     warnMsg.textContent = "Warning: Missing &shortName=... token! Copy the full link from VRChat or VRCX.";
@@ -211,47 +173,49 @@ function update() {
     const chk = document.getElementById("chk_" + f.id);
     if (chk && chk.checked) {
       if (f.isRes) {
-        const sp = document.getElementById("val_" + f.id).value.toLowerCase().split("x");
-const w = sp.shift(); const h = sp.shift();
-if (w && h && w.trim() && h.trim()) parts.push("-screen-width " + w.trim() + " -screen-height " + h.trim());
-} else if (f.prefix) {
-const v = document.getElementById("val_" + f.id).value;
-parts.push(f.quote ? (f.prefix + '"' + v + '"') : (f.prefix + v));
-} else { parts.push(f.flag); }
+        const rawRes = document.getElementById("val_" + f.id).value.toLowerCase();
+        const xIdx = rawRes.indexOf("x");
+        if (xIdx > 0) {
+          const w = rawRes.slice(0, xIdx).trim();
+          const h = rawRes.slice(xIdx + 1).trim();
+          if (w && h) parts.push("-screen-width " + w + " -screen-height " + h);
+        }
+      } else if (f.prefix) {
+        const v = document.getElementById("val_" + f.id).value;
+        parts.push(f.quote ? (f.prefix + '"' + v + '"') : (f.prefix + v));
+      } else { parts.push(f.flag); }
+    }
+  }
+  output.value = parts.join(" ");
 }
-}
-output.value = parts.join(" ");
-}
-nickWorld.addEventListener("input", function() {
-if (activeWorldId) { saveLabel(activeWorldId, nickWorld.value); refreshSummaryUI(); }
-});
-nickGroup.addEventListener("input", function() {
-if (activeGroupId) { saveLabel(activeGroupId, nickGroup.value); refreshSummaryUI(); }
-});
+
 for (const btn of document.querySelectorAll(".preset-btn")) {
-btn.addEventListener("click", function() {
-const p = PRESETS[btn.dataset.preset];
-if (!p) return;
-for (const f of FLAGS) {
-document.getElementById("chk_" + f.id).checked = p.checks.includes(f.id);
-if (p.vals[f.id] !== undefined) document.getElementById("val_" + f.id).value = p.vals[f.id];
+  btn.addEventListener("click", function() {
+    const p = PRESETS[btn.dataset.preset];
+    if (!p) return;
+    for (const f of FLAGS) {
+      document.getElementById("chk_" + f.id).checked = p.checks.includes(f.id);
+      if (p.vals[f.id] !== undefined) document.getElementById("val_" + f.id).value = p.vals[f.id];
+    }
+    update();
+  });
 }
-update();
-});
-}
+
 rawUrl.addEventListener("input", update);
 grid.addEventListener("input", update);
 grid.addEventListener("change", update);
+
 document.getElementById("copyBtn").addEventListener("click", function() {
-if (!output.value) return;
-navigator.clipboard.writeText(output.value);
-const b = document.getElementById("copyBtn");
-b.textContent = "Copied!"; b.classList.add("copied");
-setTimeout(function() { b.textContent = "Copy Launch Options"; b.classList.remove("copied"); }, 1500);
+  if (!output.value) return;
+  navigator.clipboard.writeText(output.value);
+  const b = document.getElementById("copyBtn");
+  b.textContent = "Copied!"; b.classList.add("copied");
+  setTimeout(function() { b.textContent = "Copy Launch Options"; b.classList.remove("copied"); }, 1500);
 });
+
 document.getElementById("clearBtn").addEventListener("click", function() {
-rawUrl.value = "";
-clearParsed();
+  rawUrl.value = "";
+  clearParsed();
 for (const f of FLAGS) document.getElementById("chk_" + f.id).checked = false;
 update();
 });

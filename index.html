@@ -14,14 +14,13 @@
   h2{margin:0 0 10px;font-size:1.05rem;}
   p.sub{margin:0;color:var(--muted);font-size:0.9rem;line-height:1.45;}
   .tip{margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.35);font-size:0.86rem;line-height:1.45;color:#dbeafe;}
-  .summary-box{margin-top:12px;padding:12px;border-radius:8px;background:#111827;border:1px solid #334155;display:none;flex-direction:column;gap:8px;}
-  .summary-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
-  .ext-link{color:#60a5fa;text-decoration:none;font-size:0.84rem;font-weight:600;}
-  .ext-link:hover{text-decoration:underline;}
   .guide-list{margin:8px 0 0;padding-left:20px;color:#cbd5e1;font-size:0.88rem;line-height:1.55;}
   .guide-list li{margin-bottom:6px;}
   label.title{display:block;font-weight:600;margin-bottom:8px;font-size:0.95rem;}
-  label.small{display:block;font-weight:600;margin-bottom:4px;font-size:0.8rem;color:var(--muted);}
+  .field-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+  label.small{font-weight:600;font-size:0.8rem;color:var(--muted);}
+  .ext-link{color:#60a5fa;text-decoration:none;font-size:0.78rem;font-weight:600;display:none;}
+  .ext-link:hover{text-decoration:underline;}
   textarea,input,select{width:100%;background:#0b0d12;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:9px 10px;font-family:ui-monospace,Consolas,monospace;font-size:0.84rem;}
   textarea{resize:vertical;min-height:68px;}
   input[readonly]{background:#10131a;color:#e2e8f0;cursor:default;border-style:dashed;}
@@ -46,7 +45,7 @@
 <div class="container">
   <div class="card">
     <h1>VRChat Launch Option Converter</h1>
-    <p class="sub">Converts web or VRCX links into Steam <code>--url="..."</code> launch options, links directly to the World/Group pages, and appends boot flags.</p>
+    <p class="sub">Converts web or VRCX links into Steam <code>--url="..."</code> launch options, inspects instance details, and appends boot flags.</p>
     <div class="tip"><strong>Steam Tip:</strong> Leave all toggles unchecked and paste <em>only</em> <code>--url="..."</code> into Steam Launch Options to work with both Steam&#39;s <strong>VR</strong> and <strong>Desktop</strong> launch buttons.</div>
   </div>
 
@@ -54,7 +53,7 @@
     <h2>Shared Homeworld Setup</h2>
     <ul class="guide-list">
       <li><strong>Generate on VRChat or VRCX First:</strong> VRChat binds each new instance to an 8-character <code>&amp;shortName=...</code> token. Always create the instance on the VRChat website or VRCX first so the token matches your room settings.</li>
-      <li><strong>Browser Privacy Note:</strong> VRChat blocks third-party sites from auto-fetching world or group display names, so use the direct VRChat links below to view them or add your own saved nickname.</li>
+      <li><strong>Read-Only Instance Fields:</strong> Changing the region, instance ID, or access type manually invalidates <code>shortName</code> and drops you into the Error World. Create a fresh link on VRChat or VRCX if you want different room settings.</li>
     </ul>
   </div>
 
@@ -63,35 +62,41 @@
     <textarea id="rawUrl" placeholder="Paste https://vrchat.com?... or vrchat://launch?..."></textarea>
     <div id="warnMsg" class="warn"></div>
 
-    <div id="summaryBox" class="summary-box">
-      <div class="summary-row">
-        <div><strong>World:</strong> <span id="sumWorldName">Unlabeled World</span></div>
-        <a id="worldLink" class="ext-link" href="#" target="_blank" rel="noopener">Open World Page &nearr;</a>
-      </div>
-      <div class="summary-row" id="groupRow" style="display:none;">
-        <div><strong>Group:</strong> <span id="sumGroupName">Unlabeled Group</span></div>
-        <a id="groupLink" class="ext-link" href="#" target="_blank" rel="noopener">Open Group Page &nearr;</a>
-      </div>
-      <div class="parsed-grid" style="margin-top:4px;">
-        <div>
-          <label class="small" for="nickWorld">Nickname This World (Saved Locally)</label>
-          <input type="text" id="nickWorld" placeholder="e.g. Cozy Homeworld">
-        </div>
-        <div id="nickGroupWrap" style="display:none;">
-          <label class="small" for="nickGroup">Nickname This Group (Saved Locally)</label>
-          <input type="text" id="nickGroup" placeholder="e.g. Main Friend Group">
-        </div>
-      </div>
-    </div>
-
     <div class="parsed-grid">
-      <div><label class="small" for="pWorld">World ID</label><input type="text" id="pWorld" readonly placeholder="—"></div>
-      <div><label class="small" for="pInst">Instance ID</label><input type="text" id="pInst" readonly placeholder="—"></div>
-      <div><label class="small" for="pRegion">Region</label><input type="text" id="pRegion" readonly placeholder="—"></div>
-      <div><label class="small" for="pAccess">Access Type</label><input type="text" id="pAccess" readonly placeholder="—"></div>
-      <div><label class="small" for="pGroup">Group ID</label><input type="text" id="pGroup" readonly placeholder="None"></div>
-      <div><label class="small" for="pAge">18+ Age Gate</label><input type="text" id="pAge" readonly placeholder="No"></div>
-      <div><label class="small" for="pShort">Short Name Token</label><input type="text" id="pShort" readonly placeholder="Missing"></div>
+      <div>
+        <div class="field-hdr">
+          <label class="small" for="pWorld">World ID</label>
+          <a id="worldLink" class="ext-link" href="#" target="_blank" rel="noopener">Open World &nearr;</a>
+        </div>
+        <input type="text" id="pWorld" readonly placeholder="—">
+      </div>
+      <div>
+        <div class="field-hdr"><label class="small" for="pInst">Instance ID</label></div>
+        <input type="text" id="pInst" readonly placeholder="—">
+      </div>
+      <div>
+        <div class="field-hdr"><label class="small" for="pRegion">Region</label></div>
+        <input type="text" id="pRegion" readonly placeholder="—">
+      </div>
+      <div>
+        <div class="field-hdr"><label class="small" for="pAccess">Access Type</label></div>
+        <input type="text" id="pAccess" readonly placeholder="—">
+      </div>
+      <div>
+        <div class="field-hdr">
+          <label class="small" for="pGroup">Group ID</label>
+          <a id="groupLink" class="ext-link" href="#" target="_blank" rel="noopener">Open Group &nearr;</a>
+        </div>
+        <input type="text" id="pGroup" readonly placeholder="None">
+      </div>
+      <div>
+        <div class="field-hdr"><label class="small" for="pAge">18+ Age Gate</label></div>
+        <input type="text" id="pAge" readonly placeholder="No">
+      </div>
+      <div>
+        <div class="field-hdr"><label class="small" for="pShort">Short Name Token</label></div>
+        <input type="text" id="pShort" readonly placeholder="Missing">
+      </div>
     </div>
   </div>
 
@@ -115,6 +120,6 @@
     </div>
   </div>
 </div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
