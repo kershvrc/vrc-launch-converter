@@ -158,11 +158,11 @@
     <textarea id="output" readonly></textarea>
     <div class="row">
       <button id="copyBtn" class="primary" type="button">Copy Launch Options</button>
-### 2. Update `app.js` (Queries VRC Search API with Fallback) and Push
+### 2. Write `app.js` and Push to GitHub
 ```powershell
 @'
 const PROTO = "vrchat:" + "//launch";
-const VRC_HOME = "https://vrchat.com";
+const VRC_HOME = "https://vrchat.com/home/";
 const WWT_BASE = "https://search.vrcwwt.com";
 
 const FLAGS = [
@@ -189,7 +189,7 @@ const FLAGS = [
 ];
 
 const PRESETS = {
-  clean: { checks: [], vals: {} },
+  clean: { checks: new Array(), vals: {} },
   desktop: { checks: ["novr", "fps", "fs", "res"], vals: { fps: "90", fs: "0", res: "1600x900" } },
   creator: { checks: ["novr", "debug", "sdklog", "udonlog", "watchw", "watcha"], vals: {} },
   multiclient: { checks: ["novr", "profile", "skipreg", "fps"], vals: { profile: "1", fps: "30" } }
@@ -288,7 +288,7 @@ async function fetchWorldInfo(worldId) {
         wpDesc.textContent = item.description || "";
         const thumb = item.thumbnailImageUrl || item.imageUrl || item.thumbnail || "";
         if (thumb) { wpImg.src = thumb; wpImg.style.display = "block"; }
-        const stats = [];
+        const stats = new Array();
         if (item.visits) stats.push("Visits: " + Number(item.visits).toLocaleString());
         if (item.favorites) stats.push("Favorites: " + Number(item.favorites).toLocaleString());
         if (item.capacity) stats.push("Capacity: " + item.capacity);
@@ -410,7 +410,7 @@ if (sn) uri += "&shortName=" + sn;
 return '--url="' + uri + '"';
 }
 function update() {
-const parts = [];
+const parts = new Array();
 const u = buildLaunchUri();
 if (u) parts.push(u);
 for (const f of FLAGS) {
