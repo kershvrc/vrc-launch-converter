@@ -22,6 +22,13 @@ const FLAGS = [
   {id:"res",label:"Resolution (WxH)",type:"text",def:"1920x1080",isRes:true,desc:"Unity flag: Sets custom Desktop window/screen width and height in pixels."}
 ];
 
+const PRESETS = {
+  clean: { checks: [], vals: {} },
+  desktop: { checks: ["novr", "fps", "fs", "res"], vals: { fps: "90", fs: "0", res: "1600x900" } },
+  creator: { checks: ["novr", "debug", "sdklog", "udonlog", "watchw", "watcha"], vals: {} },
+  multiclient: { checks: ["novr", "profile", "skipreg", "fps"], vals: { profile: "1", fps: "30" } }
+};
+
 const grid = document.getElementById("flagsGrid");
 const rawUrl = document.getElementById("rawUrl");
 const output = document.getElementById("output");
@@ -72,7 +79,7 @@ function clearParsed() {
 function convertAndInspect(raw) {
   warnMsg.style.display = "none";
   clearParsed();
-  let s = raw.trim();
+  let s = raw.replace(/\s+/g, "").trim();
   if (!s) return "";
   if (s.startsWith("--url=")) s = s.slice(6).replace(/^["']|["']$/g, "");
   s = s.replace(/~shortName\(([^)]+)\)/gi, "&shortName=$1");
@@ -82,12 +89,11 @@ function convertAndInspect(raw) {
   let fullInst = "";
   let shortName = "";
 
-  if (s.startsWith(PROTO)) {
-    finalUri = s;
-  }
+  if (s.startsWith(PROTO)) finalUri = s;
 
   try {
-    const queryStr = s.includes("?") ? s.split("?").slice(1).join("?") : "";
+    const qIdx = s.indexOf("?");
+    const queryStr = qIdx !== -1 ? s.slice(qIdx + 1) : "";
     const params = new URLSearchParams(queryStr);
     const w = params.get("worldId") || params.get("id") || "";
     const instParam = params.get("instanceId") || "";
@@ -134,9 +140,7 @@ function convertAndInspect(raw) {
       else if (p.startsWith("private(")) pAccess.value = "Invite / Invite+";
       else if (p === "ageGate") pAge.value = "Yes (18+)";
     }
-    if (pAccess.value === "Group" && groupAccess) {
-      pAccess.value = "Group (" + groupAccess + ")";
-    }
+    if (pAccess.value === "Group" && groupAccess) pAccess.value = "Group (" + groupAccess + ")";
   }
 
   if (!finalUri.includes("shortName=")) {
@@ -167,6 +171,18 @@ function update() {
   output.value = parts.join(" ");
 }
 
+for (const btn of document.querySelectorAll(".preset-btn")) {
+  btn.addEventListener("click", function() {
+    const p = PRESETS[btn.dataset.preset];
+    if (!p) return;
+    for (const f of FLAGS) {
+      document.getElementById("chk_" + f.id).checked = p.checks.includes(f.id);
+      if (p.vals[f.id] !== undefined) document.getElementById("val_" + f.id).value = p.vals[f.id];
+    }
+    update();
+  });
+}
+
 rawUrl.addEventListener("input", update);
 grid.addEventListener("input", update);
 grid.addEventListener("change", update);
@@ -185,3 +201,4 @@ document.getElementById("clearBtn").addEventListener("click", function() {
   for (const f of FLAGS) document.getElementById("chk_" + f.id).checked = false;
   update();
 });
+update();

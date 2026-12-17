@@ -21,8 +21,11 @@
   label.small{display:block;font-weight:600;margin-bottom:4px;font-size:0.8rem;color:var(--muted);}
   textarea,input,select{width:100%;background:#0b0d12;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:9px 10px;font-family:ui-monospace,Consolas,monospace;font-size:0.84rem;}
   textarea{resize:vertical;min-height:68px;}
-  input[readonly]{background:#10131a;color:#94a3b8;cursor:not-allowed;border-style:dashed;}
+  input[readonly]{background:#10131a;color:#e2e8f0;cursor:default;border-style:dashed;}
   .parsed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px;}
+  .preset-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .preset-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:7px 12px;font-size:0.82rem;font-weight:600;cursor:pointer;}
+  .preset-btn:hover{background:#334155;}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;}
   .toggle-item{display:flex;flex-direction:column;justify-content:space-between;gap:8px;background:#12151d;border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
   .toggle-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}
@@ -31,8 +34,8 @@
   .toggle-desc{color:var(--muted);font-size:0.79rem;line-height:1.35;margin:0;}
   .toggle-item input[type="number"],.toggle-item input[type="text"],.toggle-item select{width:96px;padding:4px 6px;font-size:0.8rem;}
   .row{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap;}
-  button{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:10px 16px;font-weight:600;cursor:pointer;font-size:0.9rem;}
-  button.copied{background:var(--ok);}
+  button.primary{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:10px 16px;font-weight:600;cursor:pointer;font-size:0.9rem;}
+  button.primary.copied{background:var(--ok);}
   .warn{color:#f59e0b;font-size:0.82rem;margin-top:8px;display:none;}
 </style>
 </head>
@@ -56,7 +59,7 @@
 
   <div class="card">
     <label class="title" for="rawUrl">1. Paste VRChat Website or VRCX Launch Link</label>
-    <textarea id="rawUrl" placeholder="Paste https://vrchat.com/home/launch?... or vrchat://launch?..."></textarea>
+    <textarea id="rawUrl" placeholder="Paste https://vrchat.com?... or vrchat://launch?..."></textarea>
     <div id="warnMsg" class="warn"></div>
     <div class="lock-note"><strong>Parsed Instance Details (Read-Only):</strong> These values are extracted from your pasted link so you can verify your room settings. Want a different region, world, or access type? Generate a new link on VRChat or VRCX and paste it above.</div>
 
@@ -93,7 +96,13 @@
   </div>
 
   <div class="card">
-    <label class="title">2. Boot Option Toggles &amp; Explanations (Safe to Change Anytime)</label>
+    <label class="title">2. Boot Option Presets &amp; Toggles (Safe to Change Anytime)</label>
+    <div class="preset-bar">
+      <button type="button" class="preset-btn" data-preset="clean">Daily VR / Steam Prompt (None)</button>
+      <button type="button" class="preset-btn" data-preset="desktop">Desktop Windowed (90 FPS)</button>
+      <button type="button" class="preset-btn" data-preset="creator">Udon &amp; SDK Creator Debug</button>
+      <button type="button" class="preset-btn" data-preset="multiclient">Second Client (Profile 1)</button>
+    </div>
     <div class="grid" id="flagsGrid"></div>
   </div>
 
@@ -101,11 +110,11 @@
     <label class="title" for="output">3. Steam Launch Options Output</label>
     <textarea id="output" readonly></textarea>
     <div class="row">
-      <button id="copyBtn" type="button">Copy Launch Options</button>
-      <button id="clearBtn" type="button" style="background:#2a3142;">Reset All</button>
+      <button id="copyBtn" class="primary" type="button">Copy Launch Options</button>
+      <button id="clearBtn" class="primary" type="button" style="background:#2a3142;">Reset All</button>
     </div>
   </div>
 </div>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
