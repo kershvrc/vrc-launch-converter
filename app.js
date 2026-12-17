@@ -26,14 +26,13 @@ const grid = document.getElementById("flagsGrid");
 const rawUrl = document.getElementById("rawUrl");
 const output = document.getElementById("output");
 const warnMsg = document.getElementById("warnMsg");
-const bWorld = document.getElementById("bWorld");
-const bInst = document.getElementById("bInst");
-const bRegion = document.getElementById("bRegion");
-const bAccess = document.getElementById("bAccess");
-const bGroup = document.getElementById("bGroup");
-const bGroupAccess = document.getElementById("bGroupAccess");
-const bShort = document.getElementById("bShort");
-const bAge = document.getElementById("bAge");
+const pWorld = document.getElementById("pWorld");
+const pInst = document.getElementById("pInst");
+const pRegion = document.getElementById("pRegion");
+const pAccess = document.getElementById("pAccess");
+const pGroup = document.getElementById("pGroup");
+const pAge = document.getElementById("pAge");
+const pShort = document.getElementById("pShort");
 
 for (const f of FLAGS) {
   const div = document.createElement("div");
@@ -65,71 +64,92 @@ for (const f of FLAGS) {
   grid.appendChild(div);
 }
 
-function parseIntoBuilder(raw) {
-  let s = raw.trim();
-  if (!s) return;
-  if (s.startsWith("--url=")) s = s.slice(6).replace(/^["']|["']$/g, "");
-  s = s.replace(/~shortName\(([^)]+)\)/gi, "&shortName=$1");
-  try {
-    const norm = s.startsWith(PROTO) ? ("https://vrchat.com/home/launch?" + s.split("?")[1]) : (s.startsWith("http") ? s : "https://" + s);
-    const u = new URL(norm);
-    const w = u.searchParams.get("worldId") || u.searchParams.get("id") || "";
-    const instParam = u.searchParams.get("instanceId") || "";
-    const sn = u.searchParams.get("shortName") || "";
-    let fullInst = instParam;
-    if (w.includes(":")) {
-      const idx = w.indexOf(":");
-      bWorld.value = w.slice(0, idx);
-      fullInst = w.slice(idx + 1);
-    } else if (w) {
-      bWorld.value = w;
-    }
-    if (sn) bShort.value = sn;
-    if (fullInst) {
-      const parts = fullInst.split("~");
-      bInst.value = parts.shift() || "";
-      bAge.checked = false;
-      for (const p of parts) {
-        if (p.startsWith("region(")) bRegion.value = p.slice(7, -1);
-        else if (p.startsWith("group(")) { bGroup.value = p.slice(6, -1); bAccess.value = "group"; }
-        else if (p.startsWith("groupAccessType(")) bGroupAccess.value = p.slice(16, -1);
-        else if (p.startsWith("hidden(")) bAccess.value = "hidden";
-        else if (p.startsWith("friends(")) bAccess.value = "friends";
-        else if (p.startsWith("private(")) bAccess.value = "private";
-        else if (p === "ageGate") bAge.checked = true;
-      }
-    }
-  } catch (e) {}
+function clearParsed() {
+  pWorld.value = ""; pInst.value = ""; pRegion.value = "";
+  pAccess.value = ""; pGroup.value = ""; pAge.value = ""; pShort.value = "";
 }
 
-function buildLaunchUri() {
+function convertAndInspect(raw) {
   warnMsg.style.display = "none";
-  const w = bWorld.value.trim();
-  if (!w) return "";
-  const inst = bInst.value.trim() || "12345";
-  let tags = "";
-  const acc = bAccess.value;
-  if (acc === "group" && bGroup.value.trim()) {
-    tags += "~group(" + bGroup.value.trim() + ")~groupAccessType(" + bGroupAccess.value + ")";
-  } else if (acc !== "public" && acc !== "group") {
-    tags += "~" + acc + "(usr_00000000-0000-0000-0000-000000000000)";
+  clearParsed();
+  let s = raw.trim();
+  if (!s) return "";
+  if (s.startsWith("--url=")) s = s.slice(6).replace(/^["']|["']$/g, "");
+  s = s.replace(/~shortName\(([^)]+)\)/gi, "&shortName=$1");
+
+  let finalUri = "";
+  let worldId = "";
+  let fullInst = "";
+  let shortName = "";
+
+  if (s.startsWith(PROTO)) {
+    finalUri = s;
   }
-  if (bAge.checked) tags += "~ageGate";
-  tags += "~region(" + bRegion.value + ")";
-  let uri = PROTO + "?id=" + w + ":" + inst + tags;
-  const sn = bShort.value.trim();
-  if (sn) {
-    uri += "&shortName=" + sn;
-  } else {
-    warnMsg.textContent = "Note: No Short Name entered. VRChat requires a real &shortName=... from the website or VRCX or it may send you to the Error World.";
+
+  try {
+    const queryStr = s.includes("?") ? s.split("?").slice(1).join("?") : "";
+    const params = new URLSearchParams(queryStr);
+    const w = params.get("worldId") || params.get("id") || "";
+    const instParam = params.get("instanceId") || "";
+    shortName = params.get("shortName") || "";
+
+    if (w.includes(":")) {
+      const idx = w.indexOf(":");
+      worldId = w.slice(0, idx);
+      fullInst = w.slice(idx + 1);
+    } else {
+      worldId = w;
+      fullInst = instParam;
+    }
+
+    if (!finalUri && worldId) {
+      finalUri = PROTO + "?id=" + (fullInst ? (worldId + ":" + fullInst) : worldId);
+      if (shortName) finalUri += "&shortName=" + shortName;
+    }
+  } catch (e) {}
+
+  if (!finalUri || !worldId) {
+    warnMsg.textContent = "Could not parse a valid VRChat world/instance link. Paste the full link from the VRChat website or VRCX.";
+    warnMsg.style.display = "block";
+    return "";
+  }
+
+  pWorld.value = worldId;
+  pShort.value = shortName || "Missing!";
+  pAge.value = "No";
+  pAccess.value = "Public";
+  pRegion.value = "Default (us)";
+  pGroup.value = "None";
+
+  if (fullInst) {
+    const parts = fullInst.split("~");
+    pInst.value = parts.shift() || "";
+    let groupAccess = "";
+    for (const p of parts) {
+      if (p.startsWith("region(")) pRegion.value = p.slice(7, -1);
+      else if (p.startsWith("group(")) { pGroup.value = p.slice(6, -1); pAccess.value = "Group"; }
+      else if (p.startsWith("groupAccessType(")) groupAccess = p.slice(16, -1);
+      else if (p.startsWith("hidden(")) pAccess.value = "Friends+";
+      else if (p.startsWith("friends(")) pAccess.value = "Friends Only";
+      else if (p.startsWith("private(")) pAccess.value = "Invite / Invite+";
+      else if (p === "ageGate") pAge.value = "Yes (18+)";
+    }
+    if (pAccess.value === "Group" && groupAccess) {
+      pAccess.value = "Group (" + groupAccess + ")";
+    }
+  }
+
+  if (!finalUri.includes("shortName=")) {
+    warnMsg.textContent = "Warning: Missing &shortName=... token! Copy the full link directly from the VRChat website or VRCX so VRChat does not send you to the Error World.";
     warnMsg.style.display = "block";
   }
-  return '--url="' + uri + '"';
+
+  return '--url="' + finalUri + '"';
 }
 
 function update() {
   const parts = [];
-  const u = buildLaunchUri();
+  const u = convertAndInspect(rawUrl.value);
   if (u) parts.push(u);
   for (const f of FLAGS) {
     const chk = document.getElementById("chk_" + f.id);
@@ -147,11 +167,7 @@ function update() {
   output.value = parts.join(" ");
 }
 
-rawUrl.addEventListener("input", function() { parseIntoBuilder(rawUrl.value); update(); });
-for (const el of [bWorld, bInst, bRegion, bAccess, bGroup, bGroupAccess, bShort, bAge]) {
-  el.addEventListener("input", update);
-  el.addEventListener("change", update);
-}
+rawUrl.addEventListener("input", update);
 grid.addEventListener("input", update);
 grid.addEventListener("change", update);
 
@@ -164,7 +180,8 @@ document.getElementById("copyBtn").addEventListener("click", function() {
 });
 
 document.getElementById("clearBtn").addEventListener("click", function() {
-  rawUrl.value = ""; bWorld.value = ""; bInst.value = ""; bGroup.value = ""; bShort.value = ""; bAge.checked = false;
+  rawUrl.value = "";
+  clearParsed();
   for (const f of FLAGS) document.getElementById("chk_" + f.id).checked = false;
   update();
 });
