@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VRC Launch Converter</title>
+<title>VRC Launch Converter & Instance Builder</title>
 <style>
   :root{--bg:#0f1117;--card:#181c25;--border:#2a3142;--text:#e6e9f0;--muted:#94a3b8;--accent:#3b82f6;--ok:#10b981;}
   *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif;}
@@ -23,8 +23,7 @@
   .ext-link:hover{text-decoration:underline;}
   textarea,input,select{width:100%;background:#0b0d12;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:9px 10px;font-family:ui-monospace,Consolas,monospace;font-size:0.84rem;}
   textarea{resize:vertical;min-height:68px;}
-  input[readonly]{background:#10131a;color:#e2e8f0;cursor:default;border-style:dashed;}
-  .parsed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:12px;}
+  .builder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin-top:12px;}
   .preset-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
   .preset-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:7px 12px;font-size:0.82rem;font-weight:600;cursor:pointer;}
   .preset-btn:hover{background:#334155;}
@@ -44,58 +43,81 @@
 <body>
 <div class="container">
   <div class="card">
-    <h1>VRChat Launch Option Converter</h1>
-    <p class="sub">Converts web or VRCX links into Steam <code>--url="..."</code> launch options, inspects instance details, and appends boot flags.</p>
+    <h1>VRChat Launch Option Converter &amp; Instance Builder</h1>
+    <p class="sub">Build a custom shared homeworld link from scratch or paste an existing VRChat / VRCX link to convert and customize it.</p>
     <div class="tip"><strong>Steam Tip:</strong> Leave all toggles unchecked and paste <em>only</em> <code>--url="..."</code> into Steam Launch Options to work with both Steam&#39;s <strong>VR</strong> and <strong>Desktop</strong> launch buttons.</div>
   </div>
 
   <div class="card">
-    <h2>Shared Homeworld Setup</h2>
+    <h2>How a Shared Homeworld Works</h2>
     <ul class="guide-list">
-      <li><strong>Generate on VRChat or VRCX First:</strong> VRChat binds each new instance to an 8-character <code>&amp;shortName=...</code> token. Always create the instance on the VRChat website or VRCX first so the token matches your room settings.</li>
-      <li><strong>Read-Only Instance Fields:</strong> Changing the region, instance ID, or access type manually invalidates <code>shortName</code> and drops you into the Error World. Create a fresh link on VRChat or VRCX if you want different room settings.</li>
+      <li><strong>Same Launch URL = Same Spawn:</strong> When you and your friends put the exact same <code>--url="vrchat://launch?..."</code> string in your Steam Launch Options, everyone boots straight into that shared instance instead of their personal homeworld.</li>
+      <li><strong>Build From Scratch or Paste a Link:</strong> You can type a <code>wrld_...</code> ID and choose your own Instance Name, Region, and Access Type below&mdash;or paste any link from the VRChat website or VRCX to auto-fill and edit the fields.</li>
+      <li><strong>Permissions Note:</strong> For Friends+, Friends, or Invite instances, VRChat requires your <code>usr_...</code> ID in the instance tag so it knows whose friends list or invite permissions govern the room. For Group instances, enter your <code>grp_...</code> ID.</li>
     </ul>
   </div>
 
   <div class="card">
-    <label class="title" for="rawUrl">1. Paste VRChat Website or VRCX Launch Link</label>
-    <textarea id="rawUrl" placeholder="Paste https://vrchat.com?... or vrchat://launch?..."></textarea>
+    <label class="title" for="rawUrl">1. Paste VRChat / VRCX Link (Optional) or Build Below</label>
+    <textarea id="rawUrl" placeholder="Paste https://vrchat.com?... or vrchat://launch?... to auto-fill fields, or build directly below..."></textarea>
     <div id="warnMsg" class="warn"></div>
 
-    <div class="parsed-grid">
+    <div class="builder-grid">
       <div>
         <div class="field-hdr">
-          <label class="small" for="pWorld">World ID</label>
+          <label class="small" for="bWorld">World ID (Required)</label>
           <a id="worldLink" class="ext-link" href="#" target="_blank" rel="noopener">Open World &nearr;</a>
         </div>
-        <input type="text" id="pWorld" readonly placeholder="—">
+        <input type="text" id="bWorld" placeholder="wrld_xxxxxxxx-xxxx-...">
       </div>
       <div>
-        <div class="field-hdr"><label class="small" for="pInst">Instance ID</label></div>
-        <input type="text" id="pInst" readonly placeholder="—">
+        <div class="field-hdr"><label class="small" for="bInst">Instance ID / Custom Name</label></div>
+        <input type="text" id="bInst" placeholder="e.g. OurHome or 20926">
       </div>
       <div>
-        <div class="field-hdr"><label class="small" for="pRegion">Region</label></div>
-        <input type="text" id="pRegion" readonly placeholder="—">
+        <div class="field-hdr"><label class="small" for="bRegion">Region</label></div>
+        <select id="bRegion">
+          <option value="use">US East (use)</option>
+          <option value="us">US West (us)</option>
+          <option value="eu">Europe (eu)</option>
+          <option value="jp">Japan (jp)</option>
+        </select>
       </div>
       <div>
-        <div class="field-hdr"><label class="small" for="pAccess">Access Type</label></div>
-        <input type="text" id="pAccess" readonly placeholder="—">
+        <div class="field-hdr"><label class="small" for="bAccess">Access Type</label></div>
+        <select id="bAccess">
+          <option value="group">Group Instance</option>
+          <option value="hidden">Friends+ (hidden)</option>
+          <option value="friends">Friends Only</option>
+          <option value="private">Invite / Invite+</option>
+          <option value="public">Public</option>
+        </select>
       </div>
-      <div>
+      <div id="groupWrap">
         <div class="field-hdr">
-          <label class="small" for="pGroup">Group ID</label>
+          <label class="small" for="bGroup">Group ID (grp_...)</label>
           <a id="groupLink" class="ext-link" href="#" target="_blank" rel="noopener">Open Group &nearr;</a>
         </div>
-        <input type="text" id="pGroup" readonly placeholder="None">
+        <input type="text" id="bGroup" placeholder="grp_xxxxxxxx-xxxx-...">
+      </div>
+      <div id="groupAccessWrap">
+        <div class="field-hdr"><label class="small" for="bGroupAccess">Group Access Type</label></div>
+        <select id="bGroupAccess">
+          <option value="plus">Group+ (plus)</option>
+          <option value="public">Group Public (public)</option>
+          <option value="members">Group Only (members)</option>
+        </select>
+      </div>
+      <div id="userWrap" style="display:none;">
+        <div class="field-hdr"><label class="small" for="bUser">Owner User ID (usr_...)</label></div>
+        <input type="text" id="bUser" placeholder="usr_xxxxxxxx-xxxx-...">
       </div>
       <div>
-        <div class="field-hdr"><label class="small" for="pAge">18+ Age Gate</label></div>
-        <input type="text" id="pAge" readonly placeholder="No">
+        <div class="field-hdr"><label class="small" for="bShort">Short Name (Optional)</label></div>
+        <input type="text" id="bShort" placeholder="Leave blank if building">
       </div>
-      <div>
-        <div class="field-hdr"><label class="small" for="pShort">Short Name Token</label></div>
-        <input type="text" id="pShort" readonly placeholder="Missing">
+      <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
+        <label class="toggle-left"><input type="checkbox" id="bAge"> <span>18+ Age Gate (~ageGate)</span></label>
       </div>
     </div>
   </div>
@@ -120,6 +142,6 @@
     </div>
   </div>
 </div>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

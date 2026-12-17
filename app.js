@@ -36,13 +36,18 @@ const output = document.getElementById("output");
 const warnMsg = document.getElementById("warnMsg");
 const worldLink = document.getElementById("worldLink");
 const groupLink = document.getElementById("groupLink");
-const pWorld = document.getElementById("pWorld");
-const pInst = document.getElementById("pInst");
-const pRegion = document.getElementById("pRegion");
-const pAccess = document.getElementById("pAccess");
-const pGroup = document.getElementById("pGroup");
-const pAge = document.getElementById("pAge");
-const pShort = document.getElementById("pShort");
+const bWorld = document.getElementById("bWorld");
+const bInst = document.getElementById("bInst");
+const bRegion = document.getElementById("bRegion");
+const bAccess = document.getElementById("bAccess");
+const bGroup = document.getElementById("bGroup");
+const bGroupAccess = document.getElementById("bGroupAccess");
+const bUser = document.getElementById("bUser");
+const bShort = document.getElementById("bShort");
+const bAge = document.getElementById("bAge");
+const groupWrap = document.getElementById("groupWrap");
+const groupAccessWrap = document.getElementById("groupAccessWrap");
+const userWrap = document.getElementById("userWrap");
 
 for (const f of FLAGS) {
   const div = document.createElement("div");
@@ -74,27 +79,35 @@ for (const f of FLAGS) {
   grid.appendChild(div);
 }
 
-function clearParsed() {
-  pWorld.value = ""; pInst.value = ""; pRegion.value = "";
-  pAccess.value = ""; pGroup.value = ""; pAge.value = ""; pShort.value = "";
-  worldLink.style.display = "none";
-  groupLink.style.display = "none";
+function syncAccessVisibility() {
+  const acc = bAccess.value;
+  groupWrap.style.display = (acc === "group") ? "block" : "none";
+  groupAccessWrap.style.display = (acc === "group") ? "block" : "none";
+  userWrap.style.display = (acc === "hidden" || acc === "friends" || acc === "private") ? "block" : "none";
 }
 
-function convertAndInspect(raw) {
-  warnMsg.style.display = "none";
-  clearParsed();
+function syncExtLinks() {
+  const w = bWorld.value.trim();
+  if (w.startsWith("wrld_")) {
+    worldLink.href = VRC_HOME + "world/" + encodeURIComponent(w);
+    worldLink.style.display = "inline";
+  } else {
+    worldLink.style.display = "none";
+  }
+  const g = bGroup.value.trim();
+  if (bAccess.value === "group" && g.startsWith("grp_")) {
+    groupLink.href = VRC_HOME + "group/" + encodeURIComponent(g);
+    groupLink.style.display = "inline";
+  } else {
+    groupLink.style.display = "none";
+  }
+}
+
+function parseIntoBuilder(raw) {
   let s = raw.replace(/\s+/g, "").trim();
-  if (!s) return "";
+  if (!s) return;
   if (s.startsWith("--url=")) s = s.slice(6).replace(/^["']|["']$/g, "");
   s = s.replace(/~shortName\(([^)]+)\)/gi, "&shortName=$1");
-
-  let finalUri = "";
-  let worldId = "";
-  let fullInst = "";
-  let shortName = "";
-
-  if (s.startsWith(PROTO)) finalUri = s;
 
   try {
     const qIdx = s.indexOf("?");
@@ -102,72 +115,80 @@ function convertAndInspect(raw) {
     const params = new URLSearchParams(queryStr);
     const w = params.get("worldId") || params.get("id") || "";
     const instParam = params.get("instanceId") || "";
-    shortName = params.get("shortName") || "";
+    const sn = params.get("shortName") || "";
+    let fullInst = instParam;
 
     if (w.includes(":")) {
       const idx = w.indexOf(":");
-      worldId = w.slice(0, idx);
+      bWorld.value = w.slice(0, idx);
       fullInst = w.slice(idx + 1);
-    } else {
-      worldId = w;
-      fullInst = instParam;
+    } else if (w) {
+      bWorld.value = w;
     }
 
-    if (!finalUri && worldId) {
-      finalUri = PROTO + "?id=" + (fullInst ? (worldId + ":" + fullInst) : worldId);
-      if (shortName) finalUri += "&shortName=" + shortName;
+    bShort.value = sn;
+
+    if (fullInst) {
+      const parts = fullInst.split("~");
+      bInst.value = parts.shift() || "";
+      bAge.checked = false;
+      bAccess.value = "public";
+      for (const p of parts) {
+        if (p.startsWith("region(")) bRegion.value = p.slice(7, -1);
+        else if (p.startsWith("group(")) { bGroup.value = p.slice(6, -1); bAccess.value = "group"; }
+        else if (p.startsWith("groupAccessType(")) bGroupAccess.value = p.slice(16, -1);
+        else if (p.startsWith("hidden(")) { bAccess.value = "hidden"; bUser.value = p.slice(7, -1); }
+        else if (p.startsWith("friends(")) { bAccess.value = "friends"; bUser.value = p.slice(8, -1); }
+        else if (p.startsWith("private(")) { bAccess.value = "private"; bUser.value = p.slice(8, -1); }
+        else if (p === "ageGate") bAge.checked = true;
+      }
     }
   } catch (e) {}
+}
 
-  if (!finalUri || !worldId) {
-    warnMsg.textContent = "Could not parse a valid VRChat world/instance link.";
-    warnMsg.style.display = "block";
-    return "";
-  }
+function buildLaunchUri() {
+  warnMsg.style.display = "none";
+  syncAccessVisibility();
+  syncExtLinks();
 
-  pWorld.value = worldId;
-  worldLink.href = VRC_HOME + "world/" + encodeURIComponent(worldId);
-  worldLink.style.display = "inline";
+  const w = bWorld.value.trim();
+  if (!w) return "";
 
-  pShort.value = shortName || "Missing!";
-  pAge.value = "No";
-  pAccess.value = "Public";
-  pRegion.value = "Default (us)";
-  pGroup.value = "None";
+  const inst = bInst.value.trim() || "12345";
+  let tags = "";
+  const acc = bAccess.value;
 
-  if (fullInst) {
-    const parts = fullInst.split("~");
-    pInst.value = parts.shift() || "";
-    let groupAccess = "";
-    for (const p of parts) {
-      if (p.startsWith("region(")) pRegion.value = p.slice(7, -1);
-      else if (p.startsWith("group(")) {
-        const gid = p.slice(6, -1);
-        pGroup.value = gid;
-        pAccess.value = "Group";
-        groupLink.href = VRC_HOME + "group/" + encodeURIComponent(gid);
-        groupLink.style.display = "inline";
-      }
-      else if (p.startsWith("groupAccessType(")) groupAccess = p.slice(16, -1);
-      else if (p.startsWith("hidden(")) pAccess.value = "Friends+";
-      else if (p.startsWith("friends(")) pAccess.value = "Friends Only";
-      else if (p.startsWith("private(")) pAccess.value = "Invite / Invite+";
-      else if (p === "ageGate") pAge.value = "Yes (18+)";
+  if (acc === "group") {
+    const g = bGroup.value.trim();
+    if (g) {
+      tags += "~group(" + g + ")~groupAccessType(" + bGroupAccess.value + ")";
+    } else {
+      warnMsg.textContent = "Enter a Group ID (grp_...) for a Group instance, or switch Access Type.";
+      warnMsg.style.display = "block";
     }
-    if (pAccess.value === "Group" && groupAccess) pAccess.value = "Group (" + groupAccess + ")";
+  } else if (acc === "hidden" || acc === "friends" || acc === "private") {
+    const u = bUser.value.trim();
+    if (u) {
+      tags += "~" + acc + "(" + u + ")";
+    } else {
+      warnMsg.textContent = "Enter your Owner User ID (usr_...) for Friends+, Friends, or Invite instances.";
+      warnMsg.style.display = "block";
+    }
   }
 
-  if (!finalUri.includes("shortName=")) {
-    warnMsg.textContent = "Warning: Missing &shortName=... token! Copy the full link from VRChat or VRCX.";
-    warnMsg.style.display = "block";
-  }
+  if (bAge.checked) tags += "~ageGate";
+  tags += "~region(" + bRegion.value + ")";
 
-  return '--url="' + finalUri + '"';
+  let uri = PROTO + "?id=" + w + ":" + inst + tags;
+  const sn = bShort.value.trim();
+  if (sn) uri += "&shortName=" + sn;
+
+  return '--url="' + uri + '"';
 }
 
 function update() {
   const parts = [];
-  const u = convertAndInspect(rawUrl.value);
+  const u = buildLaunchUri();
   if (u) parts.push(u);
   for (const f of FLAGS) {
     const chk = document.getElementById("chk_" + f.id);
@@ -189,33 +210,33 @@ function update() {
   output.value = parts.join(" ");
 }
 
-for (const btn of document.querySelectorAll(".preset-btn")) {
-  btn.addEventListener("click", function() {
-    const p = PRESETS[btn.dataset.preset];
-    if (!p) return;
-    for (const f of FLAGS) {
-      document.getElementById("chk_" + f.id).checked = p.checks.includes(f.id);
-      if (p.vals[f.id] !== undefined) document.getElementById("val_" + f.id).value = p.vals[f.id];
-    }
-    update();
-  });
+rawUrl.addEventListener("input", function() { parseIntoBuilder(rawUrl.value); update(); });
+for (const el of [bWorld, bInst, bRegion, bAccess, bGroup, bGroupAccess, bUser, bShort, bAge]) {
+el.addEventListener("input", update);
+el.addEventListener("change", update);
 }
-
-rawUrl.addEventListener("input", update);
 grid.addEventListener("input", update);
 grid.addEventListener("change", update);
-
-document.getElementById("copyBtn").addEventListener("click", function() {
-  if (!output.value) return;
-  navigator.clipboard.writeText(output.value);
-  const b = document.getElementById("copyBtn");
-  b.textContent = "Copied!"; b.classList.add("copied");
-  setTimeout(function() { b.textContent = "Copy Launch Options"; b.classList.remove("copied"); }, 1500);
+for (const btn of document.querySelectorAll(".preset-btn")) {
+btn.addEventListener("click", function() {
+const p = PRESETS[btn.dataset.preset];
+if (!p) return;
+for (const f of FLAGS) {
+document.getElementById("chk_" + f.id).checked = p.checks.includes(f.id);
+if (p.vals[f.id] !== undefined) document.getElementById("val_" + f.id).value = p.vals[f.id];
+}
+update();
 });
-
+}
+document.getElementById("copyBtn").addEventListener("click", function() {
+if (!output.value) return;
+navigator.clipboard.writeText(output.value);
+const b = document.getElementById("copyBtn");
+b.textContent = "Copied!"; b.classList.add("copied");
+setTimeout(function() { b.textContent = "Copy Launch Options"; b.classList.remove("copied"); }, 1500);
+});
 document.getElementById("clearBtn").addEventListener("click", function() {
-  rawUrl.value = "";
-  clearParsed();
+rawUrl.value = ""; bWorld.value = ""; bInst.value = ""; bGroup.value = ""; bUser.value = ""; bShort.value = ""; bAge.checked = false;
 for (const f of FLAGS) document.getElementById("chk_" + f.id).checked = false;
 update();
 });
