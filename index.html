@@ -52,8 +52,8 @@
     <h2>How a Shared Homeworld Works</h2>
     <ul class="guide-list">
       <li><strong>Same Launch URL = Same Spawn:</strong> When you and your friends put the exact same <code>--url="vrchat://launch?..."</code> string in your Steam Launch Options, everyone boots straight into that shared instance instead of their personal homeworld.</li>
-      <li><strong>Build From Scratch or Paste a Link:</strong> You can type a <code>wrld_...</code> ID and choose your own Instance Name, Region, and Access Type below&mdash;or paste any link from the VRChat website or VRCX to auto-fill and edit the fields.</li>
-      <li><strong>Permissions Note:</strong> For Friends+, Friends, or Invite instances, VRChat requires your <code>usr_...</code> ID in the instance tag so it knows whose friends list or invite permissions govern the room. For Group instances, enter your <code>grp_...</code> ID.</li>
+      <li><strong>Build From Scratch or Paste a Link:</strong> Type a <code>wrld_...</code> ID and choose your own Instance Name, Region, and Access Type below&mdash;or paste any link from the VRChat website or VRCX to auto-fill and edit the fields.</li>
+      <li><strong>Permissions Note:</strong> For Friends+, Friends, or Invite instances, VRChat requires your <code>usr_...</code> ID in the instance tag. For Group instances, enter your <code>grp_...</code> ID (18+ Age Gate is only supported on Group instances).</li>
     </ul>
   </div>
 
@@ -116,7 +116,7 @@
         <div class="field-hdr"><label class="small" for="bShort">Short Name (Optional)</label></div>
         <input type="text" id="bShort" placeholder="Leave blank if building">
       </div>
-      <div style="display:flex;align-items:flex-end;padding-bottom:6px;">
+      <div id="ageWrap" style="display:flex;align-items:flex-end;padding-bottom:6px;">
         <label class="toggle-left"><input type="checkbox" id="bAge"> <span>18+ Age Gate (~ageGate)</span></label>
       </div>
     </div>
@@ -142,6 +142,6 @@
     </div>
   </div>
 </div>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 ﻿const PROTO = "vrchat:" + "//launch";
-const VRC_HOME = "https://vrchat.com/home/";
+const VRC_HOME = "https://vrchat.com";
 const FLAGS = [
   {id:"novr",label:"Force Desktop (--no-vr)",flag:"--no-vr",desc:"Forces Desktop mode on startup even if a VR headset is connected."},
   {id:"debug",label:"Debug GUI",flag:"--enable-debug-gui",desc:"Enables RShift + ` + 1-9 debug overlays for network and Udon stats."},
@@ -48,6 +48,7 @@ const bAge = document.getElementById("bAge");
 const groupWrap = document.getElementById("groupWrap");
 const groupAccessWrap = document.getElementById("groupAccessWrap");
 const userWrap = document.getElementById("userWrap");
+const ageWrap = document.getElementById("ageWrap");
 
 for (const f of FLAGS) {
   const div = document.createElement("div");
@@ -80,10 +81,12 @@ for (const f of FLAGS) {
 }
 
 function syncAccessVisibility() {
-  const acc = bAccess.value;
-  groupWrap.style.display = (acc === "group") ? "block" : "none";
-  groupAccessWrap.style.display = (acc === "group") ? "block" : "none";
-  userWrap.style.display = (acc === "hidden" || acc === "friends" || acc === "private") ? "block" : "none";
+  const isGroup = (bAccess.value === "group");
+  groupWrap.style.display = isGroup ? "block" : "none";
+  groupAccessWrap.style.display = isGroup ? "block" : "none";
+  ageWrap.style.display = isGroup ? "flex" : "none";
+  if (!isGroup) bAge.checked = false;
+  userWrap.style.display = (!isGroup && bAccess.value !== "public") ? "block" : "none";
 }
 
 function syncExtLinks() {
@@ -142,6 +145,7 @@ function parseIntoBuilder(raw) {
         else if (p.startsWith("private(")) { bAccess.value = "private"; bUser.value = p.slice(8, -1); }
         else if (p === "ageGate") bAge.checked = true;
       }
+      if (bAccess.value !== "group") bAge.checked = false;
     }
   } catch (e) {}
 }
@@ -166,6 +170,7 @@ function buildLaunchUri() {
       warnMsg.textContent = "Enter a Group ID (grp_...) for a Group instance, or switch Access Type.";
       warnMsg.style.display = "block";
     }
+    if (bAge.checked) tags += "~ageGate";
   } else if (acc === "hidden" || acc === "friends" || acc === "private") {
     const u = bUser.value.trim();
     if (u) {
@@ -176,7 +181,6 @@ function buildLaunchUri() {
     }
   }
 
-  if (bAge.checked) tags += "~ageGate";
   tags += "~region(" + bRegion.value + ")";
 
   let uri = PROTO + "?id=" + w + ":" + inst + tags;
@@ -207,9 +211,8 @@ function update() {
       } else { parts.push(f.flag); }
     }
   }
-  output.value = parts.join(" ");
+output.value = parts.join(" ");
 }
-
 rawUrl.addEventListener("input", function() { parseIntoBuilder(rawUrl.value); update(); });
 for (const el of [bWorld, bInst, bRegion, bAccess, bGroup, bGroupAccess, bUser, bShort, bAge]) {
 el.addEventListener("input", update);
