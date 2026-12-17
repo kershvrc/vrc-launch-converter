@@ -17,12 +17,19 @@
   .guide-list{margin:8px 0 0;padding-left:20px;color:#cbd5e1;font-size:0.88rem;line-height:1.55;}
   .guide-list li{margin-bottom:6px;}
   label.title{display:block;font-weight:600;margin-bottom:8px;font-size:0.95rem;}
-  .field-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+  .field-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;gap:6px;}
   label.small{font-weight:600;font-size:0.8rem;color:var(--muted);}
   .ext-link{color:#60a5fa;text-decoration:none;font-size:0.78rem;font-weight:600;display:none;}
   .ext-link:hover{text-decoration:underline;}
   textarea,input,select{width:100%;background:#0b0d12;color:var(--text);border:1px solid var(--border);border-radius:6px;padding:9px 10px;font-family:ui-monospace,Consolas,monospace;font-size:0.84rem;}
   textarea{resize:vertical;min-height:68px;}
+  .world-preview{display:none;margin-top:12px;padding:12px;border-radius:8px;background:#111827;border:1px solid #334155;gap:14px;align-items:center;}
+  .world-preview img{width:136px;height:102px;object-fit:cover;border-radius:6px;background:#0b0d12;flex-shrink:0;}
+  .world-meta{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1;}
+  .world-title{font-weight:700;font-size:1rem;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .world-author{font-size:0.83rem;color:#94a3b8;}
+  .world-desc{font-size:0.8rem;color:#cbd5e1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .world-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:0.76rem;color:#93c5fd;}
   .builder-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin-top:12px;}
   .preset-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
   .preset-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:7px 12px;font-size:0.82rem;font-weight:600;cursor:pointer;}
@@ -62,11 +69,24 @@
     <textarea id="rawUrl" placeholder="Paste https://vrchat.com?... or vrchat://launch?... to auto-fill fields, or build directly below..."></textarea>
     <div id="warnMsg" class="warn"></div>
 
+    <div id="worldPreview" class="world-preview">
+      <img id="wpImg" alt="World thumbnail">
+      <div class="world-meta">
+        <div class="world-title" id="wpTitle">Loading world info...</div>
+        <div class="world-author" id="wpAuthor"></div>
+        <div class="world-desc" id="wpDesc"></div>
+        <div class="world-tags" id="wpTags"></div>
+      </div>
+    </div>
+
     <div class="builder-grid">
       <div>
         <div class="field-hdr">
           <label class="small" for="bWorld">World ID (Required)</label>
-          <a id="worldLink" class="ext-link" href="#" target="_blank" rel="noopener">Open World &nearr;</a>
+          <div>
+            <a id="worldLink" class="ext-link" href="#" target="_blank" rel="noopener">VRC &nearr;</a>
+            <a id="wwtLink" class="ext-link" href="#" target="_blank" rel="noopener" style="margin-left:6px;">WWT &nearr;</a>
+          </div>
         </div>
         <input type="text" id="bWorld" placeholder="wrld_xxxxxxxx-xxxx-...">
       </div>
@@ -138,10 +158,6 @@
     <textarea id="output" readonly></textarea>
     <div class="row">
       <button id="copyBtn" class="primary" type="button">Copy Launch Options</button>
-      <button id="clearBtn" class="primary" type="button" style="background:#2a3142;">Reset All</button>
-    </div>
-  </div>
-</div>
-<script src="app.js?v=7"></script>
-</body>
-</html>
+### 2. Write `app.js` and Push to GitHub
+```powershell
+@'
