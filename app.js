@@ -1,6 +1,6 @@
 ﻿const PROTO = "vrchat:" + "//launch";
-const VRC_HOME = "https://vrchat.com/home/";
-const WWT_BASE = "https://search.vrcwwt.com";
+const VRC_HOME = "https://vrchat.com";
+const WWT_BASE = "https://vrcwwt.com";
 
 const FLAGS = [
   {id:"novr",label:"Force Desktop (--no-vr)",flag:"--no-vr",desc:"Forces Desktop mode on startup even if a VR headset is connected."},
@@ -91,6 +91,24 @@ for (const f of FLAGS) {
   grid.appendChild(div);
 }
 
+function setThumbnailWithFallback(rawThumb) {
+  if (!rawThumb) {
+    wpImg.style.display = "none";
+    return;
+  }
+  const proxyUrl = "https://wsrv.nl" + encodeURIComponent(rawThumb) + "&w=320&output=webp";
+  wpImg.referrerPolicy = "no-referrer";
+  wpImg.onerror = function() {
+    if (wpImg.src !== proxyUrl) {
+      wpImg.src = proxyUrl;
+    } else {
+      wpImg.style.display = "none";
+    }
+  };
+  wpImg.src = rawThumb;
+  wpImg.style.display = "block";
+}
+
 async function fetchWorldInfo(worldId) {
   if (!worldId.startsWith("wrld_") || worldId.length < 20) {
     worldPreview.style.display = "none";
@@ -107,10 +125,13 @@ async function fetchWorldInfo(worldId) {
   wpDesc.textContent = "";
   wpTags.textContent = "";
 
+  const target = WWT_BASE + "/api/worlds/" + encodeURIComponent(worldId);
+  const searchTarget = WWT_BASE + "/api/worlds?q=" + encodeURIComponent(worldId);
   const endpoints = [
-    WWT_BASE + "/api/worlds/" + encodeURIComponent(worldId),
-    WWT_BASE + "/api/v1/worlds/" + encodeURIComponent(worldId),
-    WWT_BASE + "/api/worlds?q=" + encodeURIComponent(worldId)
+    target,
+    "https://corsproxy.io?" + encodeURIComponent(target),
+    "https://allorigins.win" + encodeURIComponent(target),
+    "https://corsproxy.io?" + encodeURIComponent(searchTarget)
   ];
 
   for (const url of endpoints) {
@@ -118,13 +139,13 @@ async function fetchWorldInfo(worldId) {
       const res = await fetch(url);
       if (!res.ok) continue;
       const data = await res.json();
-      const item = Array.isArray(data) ? data.shift() : (data.worlds ? data.worlds.shift() : (data.results ? data.results.shift() : data));
+      const item = Array.isArray(data) ? data.shift() : (data.worlds ? data.worlds.shift() : (data.results ? data.results.shift() : (data.world ? data.world : data)));
       if (item && (item.name || item.title)) {
         wpTitle.textContent = item.name || item.title;
         wpAuthor.textContent = item.authorName ? ("By " + item.authorName) : (item.author ? ("By " + item.author) : worldId);
         wpDesc.textContent = item.description || "";
-        const thumb = item.thumbnailImageUrl || item.imageUrl || item.thumbnail || "";
-        if (thumb) { wpImg.src = thumb; wpImg.style.display = "block"; }
+        const thumb = item.thumbnailImageUrl || item.imageUrl || item.thumbnail_url || item.thumbnail || "";
+        setThumbnailWithFallback(thumb);
         const stats = new Array();
         if (item.visits) stats.push("Visits: " + Number(item.visits).toLocaleString());
         if (item.favorites) stats.push("Favorites: " + Number(item.favorites).toLocaleString());
@@ -135,8 +156,8 @@ async function fetchWorldInfo(worldId) {
     } catch (e) {}
   }
 
-  wpTitle.textContent = "World Preview Unavailable (Private/Unindexed or CORS Blocked)";
-  wpAuthor.textContent = "Use the VRC ↗ or WWT ↗ links below to view this world's full page.";
+  wpTitle.textContent = "World Preview Unavailable (Private/Unindexed)";
+  wpAuthor.textContent = "Use the VRC ↗ or WWT ↗ links below to view this world.";
 }
 
 function syncAccessVisibility() {
@@ -174,32 +195,29 @@ function syncExtLinks() {
 function parseIntoBuilder(raw) {
   let s = raw.replace(/\s+/g, "").trim();
   if (!s) return;
-  if (s.startsWith("--url=")) s = s.slice(6).replace(/^["']|["']$/g, "");
-  s = s.replace(/~shortName\(([^)]+)\)/gi, "&shortName=$1");
-
-  try {
-    const qIdx = s.indexOf("?");
-    const queryStr = qIdx !== -1 ? s.slice(qIdx + 1) : "";
-    const params = new URLSearchParams(queryStr);
-    const w = params.get("worldId") || params.get("id") || "";
-    const instParam = params.get("instanceId") || "";
-    const sn = params.get("shortName") || "";
-    let fullInst = instParam;
-
-    if (w.includes(":")) {
-      const idx = w.indexOf(":");
-      bWorld.value = w.slice(0, idx);
-      fullInst = w.slice(idx + 1);
-    } else if (w) {
-      bWorld.value = w;
-    }
-
-    bShort.value = sn;
-
-    if (fullInst) {
-      const parts = fullInst.split("~");
-      bInst.value = parts.shift() || "";
-      bAge.checked = false;bAccess.value = "public";
+if (s.startsWith("--url=")) s = s.slice(6).replace(/^["']|["']$/g, "");
+s = s.replace(/~shortName\(([^)]+)\)/gi, "&shortName=$1");
+try {
+const qIdx = s.indexOf("?");
+const queryStr = qIdx !== -1 ? s.slice(qIdx + 1) : "";
+const params = new URLSearchParams(queryStr);
+const w = params.get("worldId") || params.get("id") || "";
+const instParam = params.get("instanceId") || "";
+const sn = params.get("shortName") || "";
+let fullInst = instParam;
+if (w.includes(":")) {
+const idx = w.indexOf(":");
+bWorld.value = w.slice(0, idx);
+fullInst = w.slice(idx + 1);
+} else if (w) {
+bWorld.value = w;
+}
+bShort.value = sn;
+if (fullInst) {
+const parts = fullInst.split("~");
+bInst.value = parts.shift() || "";
+bAge.checked = false;
+bAccess.value = "public";
 for (const p of parts) {
 if (p.startsWith("region(")) bRegion.value = p.slice(7, -1);
 else if (p.startsWith("group(")) { bGroup.value = p.slice(6, -1); bAccess.value = "group"; }
